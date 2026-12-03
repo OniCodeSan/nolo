@@ -90,7 +90,7 @@ export function BlogPost({ T, isDesktop }) {
   );
 
   if (article === undefined) {
-    return <div style={{ flex: 1, background: T.bg }}>{masthead}<div style={{ padding: 40 }}><Txt T={T} size={13} color={T.ink3}>{t('common.loading')}</Txt></div></div>;
+    return <div style={{ flex: 1, background: T.surface }}>{masthead}<div style={{ padding: 40 }}><Txt T={T} size={13} color={T.ink3}>{t('common.loading')}</Txt></div></div>;
   }
   if (article === null) return <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>{masthead}<NotFound T={T} /></div>;
 
@@ -103,10 +103,11 @@ export function BlogPost({ T, isDesktop }) {
     }
   };
 
-  const cleanHtml = toSafeHtml(article.content_md);
+  // Il titolo è l'unico H1 della pagina: eventuali H1 nel testo diventano H2.
+  const cleanHtml = toSafeHtml(article.content_md).replace(/<(\/?)h1\b/gi, '<$1h2');
 
   return (
-    <div style={{ flex: 1, background: T.bg }}>
+    <div style={{ flex: 1, background: T.surface }}>
       {masthead}
       <style>{`
         .blog-article h2 { font-family:${T.fontDisplay}; font-size:24px; font-weight:700; line-height:1.25; margin:28px 0 10px; }
@@ -124,7 +125,7 @@ export function BlogPost({ T, isDesktop }) {
           <Icon name="chevronLeft" size={14} color={T.ink2} T={T} /> {t('blog.back')}
         </Link>
 
-        <H T={T} size="h1" style={{ lineHeight: 1.15, marginBottom: 10 }}>{article.title}</H>
+        <H T={T} size="h1" as="h1" style={{ lineHeight: 1.15, marginBottom: 10 }}>{article.title}</H>
         <Txt T={T} size={12} color={T.ink3} style={{ display: 'block', marginBottom: 20 }}>{formatDate(article.published_at)}</Txt>
 
         {article.cover_image_url && (

@@ -162,7 +162,9 @@ export function Avatar({ T, name = 'A', size = 36, tone }) {
   );
 }
 
-export function H({ T, size = 'h2', children, style = {}, weight, color }) {
+// `as` = tag reale (es. "h1" per il titolo di una pagina, che conta per la SEO);
+// di default resta uno span, solo stile.
+export function H({ T, size = 'h2', as: Tag = 'span', children, style = {}, weight, color }) {
   const map = {
     display: { fs: 64, lh: 0.95, ls: '-0.04em', fw: 600 },
     h1: { fs: 44, lh: 1, ls: '-0.03em', fw: 600 },
@@ -173,12 +175,12 @@ export function H({ T, size = 'h2', children, style = {}, weight, color }) {
   };
   const s = map[size] || map.h2;
   return (
-    <span style={{
+    <Tag style={{
       fontFamily: T.fontDisplay, fontSize: s.fs, lineHeight: s.lh,
       letterSpacing: s.ls, fontWeight: weight ?? s.fw,
-      color: color || T.ink1, display: 'block',
+      color: color || T.ink1, display: 'block', margin: 0,
       ...style,
-    }}>{children}</span>
+    }}>{children}</Tag>
   );
 }
 

@@ -12,6 +12,7 @@ import { countUnreadNotifications } from '../services/notifications.js';
 const BASE_ITEMS = [
   { id: 'explore', to: '/',      key: 'nav.explore' },
   { id: 'map',     to: '/cerca', key: 'nav.map' },
+  { id: 'magazine', to: '/magazine', key: 'nav.magazine' },
   { id: 'help',    to: '/aiuto', key: 'nav.help' },
 ];
 const PER_NOLEGGIATORI = { id: 'hosts', to: '/per-noleggiatori', key: 'nav.for_hosts' };
@@ -146,6 +147,7 @@ export function NavBar({ T }) {
   const activeId =
     pathname === '/' ? 'explore' :
     pathname.startsWith('/cerca') || pathname.startsWith('/auto') ? 'map' :
+    pathname.startsWith('/magazine') ? 'magazine' :
     pathname.startsWith('/aiuto') ? 'help' :
     null;
 
