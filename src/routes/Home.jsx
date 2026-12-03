@@ -177,7 +177,7 @@ function HomeDesktop({ T, search, dateLabel, cars, categories, userCity, saved, 
           {userCity && cars.length > 0 && (
             <Badge T={T} tone="accent" icon="sparkle">{t('home.hero_badge_desktop', { count: cars.length, city: userCity })}</Badge>
           )}
-          <H T={T} size="display" style={{ marginTop: 16 }}>
+          <H T={T} size="display" as="h1" style={{ marginTop: 16 }}>
             {t('home.hero_title_1')} <span style={{ background: T.accent, padding: '0 12px', borderRadius: 8 }}>{t('home.hero_title_2')}</span>
           </H>
           <Txt T={T} size={16} color={T.ink2} style={{ marginTop: 14, display: 'block', maxWidth: 560 }}>
@@ -279,7 +279,7 @@ function HomeMobile({ T, search, dateLabel, cars, categories, userCity, saved, t
           {cars.length > 0 && (
             <Badge T={T} tone="accent" icon="sparkle">{t('home.hero_badge_mobile', { count: cars.length })}</Badge>
           )}
-          <H T={T} size="h2" style={{ marginTop: 10 }}>
+          <H T={T} size="h2" as="h1" style={{ marginTop: 10 }}>
             {t('home.hero_title_1')}<br/>
             <span style={{ background: T.accent, padding: '0 8px', borderRadius: 6 }}>{t('home.hero_title_2')}</span>
           </H>
