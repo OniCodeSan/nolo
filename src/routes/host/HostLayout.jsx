@@ -2,7 +2,6 @@ import { Outlet } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../state/AuthContext.jsx';
 import { HostSidebar, HostMobileMenu } from '../../components/HostSidebar.jsx';
-import { HostSubscriptionBanner } from '../../components/HostSubscriptionBanner.jsx';
 import { HostKYCBanner } from '../../components/HostKYCBanner.jsx';
 import { Button, H, Txt } from '../../components/ui.jsx';
 import { Icon } from '../../components/icons.jsx';
@@ -154,7 +153,6 @@ export function HostLayout({ T, isDesktop }) {
           </div>
         </div>
         <HostKYCBanner T={T} host={host} />
-        <HostSubscriptionBanner T={T} host={host} />
         <Outlet context={{ host, setHost, isDesktop }} />
         <HostMobileMenu T={T} host={host} open={menuOpen} onClose={() => setMenuOpen(false)} />
       </div>
@@ -166,7 +164,6 @@ export function HostLayout({ T, isDesktop }) {
       <HostSidebar T={T} host={host} />
       <div style={{ background: T.bg, overflow: 'auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <HostKYCBanner T={T} host={host} />
-        <HostSubscriptionBanner T={T} host={host} />
         <Outlet context={{ host, setHost, isDesktop }} />
       </div>
     </div>
