@@ -6,7 +6,7 @@ import { useAuth } from '../state/AuthContext.jsx';
 import { Icon, CarRender } from '../components/icons.jsx';
 import { Button, H, Txt } from '../components/ui.jsx';
 import { formatDates } from '../utils/dates.js';
-import { createBooking } from '../services/bookings.js';
+import { createBooking, findSentBooking } from '../services/bookings.js';
 import { hasSupabase } from '../lib/supabase.js';
 import { events as analyticsEvents } from '../lib/analytics.js';
 import { HostPoliciesBlock } from '../components/HostPolicies.jsx';
@@ -43,45 +43,76 @@ export function Confirmation({ T, isDesktop }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { booking, setBooking } = useSearch();
-  const { user, isAuthed } = useAuth();
+  const { user, isAuthed, loading: authLoading, openAuthModal } = useAuth();
   const [animateIn, setAnimateIn] = useState(false);
-  const [syncState, setSyncState] = useState(hasSupabase && isAuthed ? 'syncing' : 'skipped');
-  const insertedRef = useRef(false);
+  // 'syncing' | 'synced' | 'error' (errore del server o di rete)
+  const [syncState, setSyncState] = useState(booking?.sentId ? 'synced' : 'syncing');
+  const [errorMsg, setErrorMsg] = useState(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => setAnimateIn(true), 50);
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
-    if (insertedRef.current) return;
-    if (!booking || !isAuthed || !user || !hasSupabase) return;
-    insertedRef.current = true;
+  const send = async () => {
+    // sentId resta salvato con la prenotazione: ricaricare la pagina non reinvia.
+    if (sendingRef.current || booking.sentId) return;
+    sendingRef.current = true;
     setSyncState('syncing');
-    createBooking(user.id, booking)
-      .then(() => {
-        setSyncState('synced');
+    setErrorMsg(null);
+    try {
+      let row = booking.sendStartedAt
+        ? await findSentBooking(user.id, booking, booking.sendStartedAt)
+        : null;
+      const sendStartedAt = booking.sendStartedAt || Date.now();
+      if (!row) {
+        setBooking({ ...booking, sendStartedAt });
+        row = await createBooking(user.id, booking);
         analyticsEvents.bookingCompleted({
           car_id: booking.car?.id,
           host_id: booking.host?.id,
           days: booking.days,
           total: booking.total,
         });
-      })
-      .catch((err) => {
-        // In dev logghiamo tutto; in prod Sentry intercetta la creazione (vedi ErrorBoundary
-        // e captureException). Evitiamo di stampare l'oggetto err intero per non leakare
-        // payload nei breadcrumb console.
-        if (import.meta.env.DEV) console.error('[MoviQ] createBooking failed', err);
-        else console.error('[MoviQ] createBooking failed:', err?.message || 'unknown');
-        setSyncState('error');
-      });
-  }, [booking, isAuthed, user]);
+      }
+      setBooking({ ...booking, sendStartedAt, sentId: row?.id || true });
+      setSyncState('synced');
+    } catch (err) {
+      // In prod solo il messaggio: niente payload nei breadcrumb console.
+      if (import.meta.env.DEV) console.error('[MoviQ] createBooking failed', err);
+      else console.error('[MoviQ] createBooking failed:', err?.message || 'unknown');
+      // P0001 = motivo spiegato dalla RPC (es. "Non puoi prenotare in una data passata.").
+      setErrorMsg(err?.code === 'P0001' ? err.message : null);
+      setSyncState('error');
+    } finally {
+      sendingRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    if (!booking || !isAuthed || !user || !hasSupabase) return;
+    send();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   if (!booking) return <Navigate to="/" replace />;
 
   const { car, host } = booking;
   const dateLabel = formatDates(booking.from, booking.to) || t('confirmation.no_dates');
+
+  // Stato mostrato: "Richiesta inviata!" solo se il server l'ha registrata davvero
+  // (senza Supabase, in modalità demo, la pagina resta quella di successo).
+  const view = !hasSupabase || syncState === 'synced' ? 'sent'
+    : authLoading ? 'sending'
+      : !isAuthed ? 'signin'
+        : syncState === 'error' ? 'error' : 'sending';
+  const heading = {
+    sent: { icon: 'check', title: t('confirmation.title'), sub: t('confirmation.subtitle', { host: host.n }) },
+    sending: { icon: 'calendar', title: t('confirmation.sending_title'), sub: t('common.loading') },
+    signin: { icon: 'user', title: t('confirmation.signin_title'), sub: t('confirmation.sign_in_to_save') },
+    error: { icon: 'x', title: t('confirmation.error_title'), sub: errorMsg || t('confirmation.sync_error') },
+  }[view];
 
   const goHome = () => {
     setBooking(null);
@@ -105,21 +136,21 @@ export function Confirmation({ T, isDesktop }) {
             opacity: animateIn ? 1 : 0,
             transition: 'all 500ms cubic-bezier(0.2, 0.8, 0.2, 1)',
           }}>
-            <Icon name="check" size={36} color={T.accent} T={T} stroke={3} />
+            <Icon name={heading.icon} size={36} color={T.accent} T={T} stroke={3} />
           </div>
           <H T={T} size="h1" style={{
             color: T.ink1, marginTop: 24, lineHeight: 1,
             opacity: animateIn ? 1 : 0, transform: animateIn ? 'translateY(0)' : 'translateY(10px)',
             transition: 'all 400ms 200ms cubic-bezier(0.2, 0.8, 0.2, 1)',
           }}>
-            {t('confirmation.title')}
+            {heading.title}
           </H>
           <Txt T={T} size={15} color={T.ink1} style={{
             display: 'block', marginTop: 10,
             transition: 'opacity 400ms 300ms',
             opacity: animateIn ? 0.78 : 0,
           }}>
-            {t('confirmation.subtitle', { host: host.n })}
+            {heading.sub}
           </Txt>
           </div>
         </div>
@@ -149,12 +180,12 @@ export function Confirmation({ T, isDesktop }) {
             <div style={{ height: 1, background: T.line, margin: '14px 0' }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <SummaryRow T={T} icon="calendar" label={t('confirmation.dates')} value={booking.days ? `${dateLabel} · ${t('bookings.days', { count: booking.days })}` : dateLabel} />
-              <SummaryRow T={T} icon="pin" label={t('home.pickup')} value="Via Milano 12, Sesto S.G." />
+              <SummaryRow T={T} icon="pin" label={t('home.pickup')} value={car.pickupLocation || car.city || '—'} />
               <SummaryRow T={T} icon="euro" label={t('confirmation.total')} value={`${booking.total}€ ${t('confirmation.at_pickup')}`} />
             </div>
           </div>
 
-          <div style={{ marginTop: 14, padding: 14, background: T.accentSoft, borderRadius: T.r.md, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+          {view === 'sent' && <div style={{ marginTop: 14, padding: 14, background: T.accentSoft, borderRadius: T.r.md, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
             <Icon name="bell" size={16} color={T.accentDeep} T={T} />
             <div style={{ flex: 1 }}>
               <Txt T={T} size={13} weight={600}>{t('confirmation.push_title')}</Txt>
@@ -162,21 +193,11 @@ export function Confirmation({ T, isDesktop }) {
                 {t('confirmation.push_body', { host: host.n, time: host.responseTime })}
               </Txt>
             </div>
-          </div>
-
-          {syncState === 'error' && (
-            <div style={{ marginTop: 10, padding: 12, background: T.coralSoft, borderRadius: T.r.md }}>
-              <Txt T={T} size={12} color={T.alert}>{t('confirmation.sync_error')}</Txt>
-            </div>
-          )}
-          {syncState === 'skipped' && !isAuthed && (
-            <div style={{ marginTop: 10, padding: 12, background: T.surfaceAlt, borderRadius: T.r.md }}>
-              <Txt T={T} size={12} color={T.ink2}>{t('confirmation.sign_in_to_save')}</Txt>
-            </div>
-          )}
+          </div>}
 
           <HostPoliciesBlock T={T} host={host} title={t('confirmation.terms_of', { host: host.n })} />
 
+          {view === 'sent' && <>
           <H T={T} size="h5" style={{ marginTop: 22, marginBottom: 10 }}>{t('confirmation.what_next')}</H>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <NextStep T={T} icon="chat" l={t('confirmation.message_host', { host: host.n })} sub={t('confirmation.message_host_sub')}
@@ -186,6 +207,7 @@ export function Confirmation({ T, isDesktop }) {
             <NextStep T={T} icon="user" l={t('confirmation.complete_profile')} sub={t('confirmation.complete_profile_sub')}
               action={() => navigate('/profilo/dati')} />
           </div>
+          </>}
         </div>
       </div>
 
@@ -196,9 +218,20 @@ export function Confirmation({ T, isDesktop }) {
       }}>
         <div style={{ maxWidth: isDesktop ? 720 : '100%', margin: '0 auto', display: 'flex', gap: 10 }}>
           <Button T={T} variant="outline" onClick={goHome}>{t('nav.home')}</Button>
-          <Button T={T} variant="accent" iconRight="arrowRight" full onClick={() => navigate('/prenotazioni')}>
-            {t('confirmation.go_to_bookings')}
-          </Button>
+          {view === 'error' && (
+            <>
+              <Button T={T} variant="outline" onClick={() => navigate(`/prenota/${car.id}`)}>{t('confirmation.edit_request')}</Button>
+              <Button T={T} variant="accent" full onClick={send}>{t('common.retry')}</Button>
+            </>
+          )}
+          {view === 'signin' && (
+            <Button T={T} variant="accent" full onClick={() => openAuthModal()}>{t('confirmation.signin_title')}</Button>
+          )}
+          {view === 'sent' && (
+            <Button T={T} variant="accent" iconRight="arrowRight" full onClick={() => navigate('/prenotazioni')}>
+              {t('confirmation.go_to_bookings')}
+            </Button>
+          )}
         </div>
       </div>
     </div>

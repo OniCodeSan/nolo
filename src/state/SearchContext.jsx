@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { paramToDate, dateToParam } from '../utils/dates.js';
+import { paramToDate, dateToParam, normalizeRange } from '../utils/dates.js';
 import { useAuth } from './AuthContext.jsx';
 import { listSavedCarIds, addSavedCar, removeSavedCar } from '../services/saved.js';
 
@@ -49,11 +49,10 @@ function initialSearch(params) {
     timeTo: params.get('ha') || null,
   };
   const hasUrlValues = fromUrl.location || fromUrl.from || fromUrl.to || fromUrl.category;
-  if (hasUrlValues) return { ...fromUrl, timeFrom: fromUrl.timeFrom || '10:00', timeTo: fromUrl.timeTo || '18:00' };
+  if (hasUrlValues) return { ...fromUrl, ...normalizeRange(fromUrl.from, fromUrl.to), timeFrom: fromUrl.timeFrom || '10:00', timeTo: fromUrl.timeTo || '18:00' };
   if (stored) return {
     ...stored,
-    from: stored.from || null,
-    to: stored.to || null,
+    ...normalizeRange(stored.from, stored.to),
     timeFrom: stored.timeFrom || '10:00',
     timeTo: stored.timeTo || '18:00',
   };
@@ -104,7 +103,12 @@ export function SearchProvider({ children }) {
   const updateSearch = (patch) => {
     setSearchState(prev => {
       const next = { ...prev };
-      if ('location' in patch) next.location = patch.location || null;
+      if ('location' in patch) {
+        next.location = patch.location || null;
+        // Le coordinate valgono solo per la località precedente: senza azzerarle
+        // "Milano" mostrerebbe le auto della città cercata prima.
+        next.locationCoords = null;
+      }
       if ('locationCoords' in patch) next.locationCoords = patch.locationCoords || null;
       if ('from' in patch) next.from = patch.from || null;
       if ('to' in patch) next.to = patch.to || null;

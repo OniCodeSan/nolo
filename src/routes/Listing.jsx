@@ -727,9 +727,7 @@ function ListingMobile({ T, cars, hosts, search, dateLabel, filters, setFilters,
 export function Listing({ T, isDesktop }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { search, updateSearch, filters, setFilters, saved, toggleSaved } = useSearch();
-  const [view, setView] = useState('split');
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const { search, saved, toggleSaved } = useSearch();
 
   useSeo({
     title: search.location ? t('listing.seo_title_location', { location: search.location }) : t('listing.seo_title_default'),
@@ -737,6 +735,21 @@ export function Listing({ T, isDesktop }) {
       ? t('listing.seo_desc_location', { location: search.location })
       : t('listing.seo_desc_default'),
   });
+
+  // Due componenti distinti: passando da risultati a stato iniziale (es. "Rimuovi
+  // località") cambia l'elenco degli hook, che nello stesso componente fa crashare React.
+  const hasSearch = search.location || formatDates(search.from, search.to) || search.category;
+  if (!isDesktop && !hasSearch) {
+    return <InitialMobile T={T} navigate={navigate} saved={saved} toggleSaved={toggleSaved} />;
+  }
+  return <ListingResults T={T} isDesktop={isDesktop} />;
+}
+
+function ListingResults({ T, isDesktop }) {
+  const navigate = useNavigate();
+  const { search, updateSearch, filters, setFilters, saved, toggleSaved } = useSearch();
+  const [view, setView] = useState('split');
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const allCarsQ = useAsync(listCars, []);
   const allCars = allCarsQ.data ?? [];
@@ -747,10 +760,9 @@ export function Listing({ T, isDesktop }) {
   useEffect(() => {
     let cancelled = false;
     if (search.locationCoords) { setSearchCoords(search.locationCoords); return; }
+    setSearchCoords(null); // niente coordinate della località precedente nell'attesa
     if (search.location) {
       geocodeAddress(search.location).then(c => { if (!cancelled) setSearchCoords(c); });
-    } else {
-      setSearchCoords(null);
     }
     return () => { cancelled = true; };
   }, [search.location, search.locationCoords]);
@@ -801,12 +813,6 @@ export function Listing({ T, isDesktop }) {
   const hosts = hostsQ.data ?? {};
 
   const dateLabel = formatDates(search.from, search.to);
-  const hasSearch = search.location || dateLabel || search.category;
-
-  // Mobile initial state quando manca ricerca
-  if (!isDesktop && !hasSearch) {
-    return <InitialMobile T={T} navigate={navigate} saved={saved} toggleSaved={toggleSaved} />;
-  }
 
   const loading = allCarsQ.loading;
   const userLoc = useUserLocation();
