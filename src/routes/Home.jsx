@@ -195,9 +195,9 @@ function HomeDesktop({ T, search, dateLabel, cars, categories, userCity, saved, 
         }}>
           <LocationField T={T} variant="desktop" flex={1.5} value={search.location} onChange={onPickLocation} />
           <Divider T={T} />
-          <SearchFieldDesktop T={T} label={t('home.pickup')} value={search.from ? `${formatSingleDate(search.from)} · ${search.timeFrom || '10:00'}` : null} placeholder={t('home.pickup_ph')} icon="calendar" flex={1.3} onClick={onSearchDate} />
+          <SearchFieldDesktop T={T} label={t('home.pickup')} value={search.from ? `${formatSingleDate(search.from)} · ${search.timeFrom || '10:00'}` : null} placeholder={t('booking_form.choose_date')} icon="calendar" flex={1.3} onClick={onSearchDate} />
           <Divider T={T} />
-          <SearchFieldDesktop T={T} label={t('home.return')} value={search.to ? `${formatSingleDate(search.to)} · ${search.timeTo || '18:00'}` : null} placeholder={t('home.return_ph')} icon="calendar" flex={1.3} onClick={onSearchDate} />
+          <SearchFieldDesktop T={T} label={t('home.return')} value={search.to ? `${formatSingleDate(search.to)} · ${search.timeTo || '18:00'}` : null} placeholder={t('booking_form.choose_date')} icon="calendar" flex={1.3} onClick={onSearchDate} />
           <Divider T={T} />
           <CategoryDropdown T={T} value={search.category} categories={categories} onPick={onPickCategoryInline} onSeeAll={onListing} />
           <Button T={T} variant="accent" size="lg" icon="search" style={{ marginLeft: 8 }} onClick={onListing} aria-label={t('home.search_aria')}>{t('common.search')}</Button>

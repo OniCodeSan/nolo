@@ -11,20 +11,51 @@ function dateKey(d) {
 
 export async function createBooking(userId, booking) {
   if (!hasSupabase) throw new Error('Supabase non configurato.');
-  const { car, from, to, message } = booking;
+  const { car, from, to, timeFrom, timeTo, message } = booking;
   // RPC SECURITY DEFINER `create_booking`: ricalcola prezzo/giorni/subtotale/
   // totale SERVER-SIDE dal car_id (anti price-tampering, H5), valida le date e
   // blocca la prenotazione della propria auto (L8). L'INSERT diretto su
   // `bookings` è revocato dalla migration di hardening, quindi importi e stato
   // non sono più falsificabili dal client (H4/H5).
-  const { data, error } = await supabase.rpc('create_booking', {
+  const params = {
     p_car_id: car.id,
     p_date_from: dateKey(from),
     p_date_to: dateKey(to),
     p_message: message?.trim() || null,
+  };
+  const pickup = timeFrom || '10:00';
+  const dropoff = timeTo || '18:00';
+  let { data, error } = await supabase.rpc('create_booking', {
+    ...params, p_time_from: pickup, p_time_to: dropoff,
   });
+  // PGRST202 = firma non trovata: supabase/booking-times.sql non ancora eseguito.
+  // La richiesta parte lo stesso, con gli orari scritti nel messaggio.
+  if (error?.code === 'PGRST202') {
+    const times = pickup !== '10:00' || dropoff !== '18:00'
+      ? `Orari richiesti: ritiro ${pickup}, riconsegna ${dropoff}.` : null;
+    ({ data, error } = await supabase.rpc('create_booking', {
+      ...params, p_message: [times, params.p_message].filter(Boolean).join('\n') || null,
+    }));
+  }
   if (error) throw error;
   return Array.isArray(data) ? data[0] : data;
+}
+
+// Richiesta identica già registrata dopo `since` (ms). Serve quando la pagina viene
+// ricaricata a invio in corso: evita di creare un doppione.
+export async function findSentBooking(userId, booking, since) {
+  if (!hasSupabase) return null;
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('car_id', booking.car.id)
+    .eq('date_from', dateKey(booking.from))
+    .eq('date_to', dateKey(booking.to))
+    .gte('created_at', new Date(since - 60_000).toISOString()) // tolleranza orologio
+    .limit(1);
+  if (error) throw error;
+  return data?.[0] || null;
 }
 
 export async function listMyBookings(userId) {

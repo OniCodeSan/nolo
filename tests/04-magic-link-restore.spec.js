@@ -15,8 +15,9 @@ test.describe('Magic-link restore flow', () => {
     await page.evaluate(() => {
       localStorage.setItem('moviq.search.v1', JSON.stringify({
         location: 'Milano',
-        from: '2026-06-18',
-        to: '2026-06-22',
+        // Date future: quelle passate vengono scartate all'avvio.
+        from: { d: 18, m: 5, y: 2099 },
+        to: { d: 22, m: 5, y: 2099 },
         category: null,
         timeFrom: '10:00',
         timeTo: '18:00',
@@ -31,7 +32,7 @@ test.describe('Magic-link restore flow', () => {
     // Il valore di localStorage condivide tra tab del contesto
     const restored = await newTab.evaluate(() => localStorage.getItem('moviq.search.v1'));
     expect(restored).toContain('Milano');
-    expect(restored).toContain('2026-06-18');
+    expect(restored).toContain('"y":2099');
   });
 
   test('booking state persists across tabs', async ({ page, context }) => {

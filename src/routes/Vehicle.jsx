@@ -10,7 +10,7 @@ import { ReviewsSheet } from '../components/ReviewsSheet.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { getCar, getHost } from '../services/cars.js';
 import { listReviews } from '../services/catalog.js';
-import { daysBetween, formatDates, monthName } from '../utils/dates.js';
+import { daysBetween, formatDates, monthName, toDate } from '../utils/dates.js';
 import { useToast } from '../state/ToastContext.jsx';
 import { VehicleSkeleton } from '../components/Skeleton.jsx';
 import { logCarView } from '../services/stats.js';
@@ -25,9 +25,10 @@ function buildContact(car, host, search) {
   const wa = toWaNumber(host?.whatsapp) || toWaNumber(host?.businessPhone);
   const tel = toE164(host?.businessPhone) || toE164(host?.whatsapp);
   if (!wa || !tel) return null;
-  const fmt = (d) => { try { return new Date(d).toLocaleDateString('it-IT'); } catch { return ''; } };
+  const from = toDate(search?.from);
+  const to = toDate(search?.to);
   let msg = `Ciao ${host?.n || 'noleggiatore'}, ti scrivo da MoviQ per la ${car.brand} ${car.model}${car.year ? ' ' + car.year : ''}`;
-  if (search?.from && search?.to) msg += ` — ritiro ${fmt(search.from)}, riconsegna ${fmt(search.to)}`;
+  if (from && to) msg += ` — ritiro ${from.toLocaleDateString('it-IT')} ore ${search.timeFrom || '10:00'}, riconsegna ${to.toLocaleDateString('it-IT')} ore ${search.timeTo || '18:00'}`;
   msg += '. È ancora disponibile?';
   return { waUrl: `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, telUrl: `tel:${tel}` };
 }
