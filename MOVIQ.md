@@ -25,3 +25,7 @@ Base c654a1a sul ramo docs/moviq-coordinamento. Modificati .gitignore e MOVIQ.md
 - Verificato con `node local/check.mjs` a server acceso. Login e logout per tre ruoli, password errata, isolamento flotta, accesso admin, protezione del ruolo e modifica del nome con ripristino superati. Verificati anche nel browser il login noleggiatore e la dashboard con due veicoli attivi.
 - Limiti: Docker non disponibile nella sessione. API locali parziali, sessioni simulate, nessuna replica delle policy RLS, delle Edge Functions o delle integrazioni esterne. Verificare su Supabase isolato prima di rilasciare. Nessuna modifica in produzione.
 - Da coordinare con Claude prima dello sviluppo ADV. La home mostra ancora una prova gratuita di 30 giorni. Rivedere il testo per il nuovo modello gratuito.
+
+## 2 gennaio 2027 · Codex · Ricontrollo dopo avvio CLI
+
+Al controllo sul ramo docs/moviq-coordinamento, base a208fe3, il test locale sulla porta 5174 è passato per i tre ruoli e otto auto demo. La build usa ancora PGlite. Nessun nuovo commit di configurazione Docker rilevato sul remoto. Accesso al motore Docker non disponibile da questa sessione. Prima di procedere con ADV, verificare dalla CLI la cartella di lavoro, il ramo e i servizi dedicati a MoviQ. Nessun deploy.
