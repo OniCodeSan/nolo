@@ -12,8 +12,9 @@ export const CROP_PRESETS = {
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-export function ImageCropper({ T, file, kind, onCancel, onConfirm }) {
-  const preset = CROP_PRESETS[kind];
+// preset facoltativo: formato di ritaglio esterno (es. grafica ADV-04).
+export function ImageCropper({ T, file, kind, preset: customPreset, onCancel, onConfirm }) {
+  const preset = customPreset || CROP_PRESETS[kind];
   const frameRef = useRef(null);
   const [img, setImg] = useState(null);
   const [error, setError] = useState(null);
