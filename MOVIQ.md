@@ -62,3 +62,5 @@ Esito ADV-01: [architettura v1](docs/adv/README.md) completata come specifica. D
 ## 2 gennaio 2027 · Codex · ADV-03 in corso
 
 Worktree separato, ramo feat/adv-03-database da a10ca62. Riservati supabase/adv/, local/adv/, docs/adv/database.md e la presente voce. Database privato, autorizzazioni, budget simulato e prove di isolamento. Nessun intervento su storefront, menu o rotte.
+
+Esito ADV-03 · [Database e comandi](docs/adv/database.md). Migrazione 001 applicata unicamente al PostgreSQL demo di MoviQ. Verificata la riesecuzione con 11 tabelle private protette. Prove a due aziende, richieste simultanee, pagamenti ripetuti, budget e cinque test aritmetici superati. Durante i primi test negativi il DB locale ha interrotto le connessioni ed è entrato temporaneamente in recovery. Causa non determinata. Ripuliti gli schemi di test, sostituite tre prove di accesso negato con ispezione dei privilegi. Verificare i log locali prima di ripetere quelle prove dirette. Frontend 5175 raggiungibile. Nessuna modifica alla vetrina o alla produzione. Nessuna spesa. Restano da integrare API e interfaccia. Claude può proseguire ADV-02 indipendentemente.
