@@ -153,3 +153,4 @@ Ramo feat/adv-06-tracking da 2c9ef26. Riservati supabase/adv/006, local/adv, src
 Ramo feat/adv-06-tracking. Migrazioni 006_tracking e 007_operators applicate solo in locale. 17 tabelle protette. Collegati SponsoredSlot, eventi vetrina e Vehicle. Report, moderazione, anomalie, ripartizione Google e registro operazioni disponibili tramite advReports. [Contratto per Claude ADV-07](docs/adv/tracking.md).
 
 Build riuscita con avviso bundle. Superati 27 test unitari e 5 suite SQL locali con rollback, inclusi permessi, scadenza, duplicati e invarianza degli importi. Restano verifica browser integrata con ADV-07 e consuntivo di spesa. Nessuna spesa reale, merge su main o pubblicazione.
+Controlli aggiuntivi su visita assente e cambio rapido di scheda auto. Build ripetuta.

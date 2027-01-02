@@ -23,7 +23,7 @@ export function startVisit(ad,car){
 }
 
 function current(host){
-  return visit?.ad.hostId===host && visit.expires>Date.now() && getConsentSync().analytics
+  return visit && visit.ad.hostId===host && visit.expires>Date.now() && getConsentSync().analytics
 }
 registerStorefrontSink(event=>{
   if(!current(event.hostId) || (event.deliveryId && event.deliveryId!==visit.ad.deliveryId))return

@@ -620,7 +620,7 @@ export function Vehicle({ T, isDesktop }) {
 
   useEffect(() => {
     if (car?.id && car.id===id) trackVehicle(car,'vehicle_view');
-    if (car?.id) logCarView(car.id, 'direct');
+    if (car?.id && car.id===id) logCarView(car.id, 'direct');
   }, [car?.id,id]);
 
   const citySuffix = car?.city ? ` ${t('listing.at')} ${car.city}` : '';
