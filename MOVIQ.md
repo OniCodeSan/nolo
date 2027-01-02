@@ -119,3 +119,14 @@ Ramo feat/adv-integrazione, basi ec4c644 e b41b281. Ambito: rotte, menu, adapter
 Esito integrazione locale. Risolto conflitto del registro preservando entrambi i contributi. Rotte in src/App.jsx, menu in src/components/HostSidebar.jsx, adapter databaseStore.js e risoluzione pubblica in storefrontService.js. Migrazione supabase/adv/002_storefront.sql tramite local/adv/apply.mjs dopo la 001. Test local/adv/storefront.test.mjs con rollback. Configurati scripts/prerender.js e scripts/generate-sitemap.js per gli slug pubblicati con VITE_STOREFRONT_DB=1. Non abilitare in produzione prima di migrazioni e collaudo.
 
 Anteprima integrata temporanea 5177, URL /autonoleggio/autoluca-sesto e /noleggia/vetrina. Porte 5175 e 5176 lasciate invariate. Per riavvio con Docker accessibile usare il server locale del ramo integrato sulla 5175 quando libera. Database locale su 56322, accesso API 56321. Verifiche: build Vite, 11 test modello, privilegi e revisioni SQL, cinque RPC del contratto via HTTP, indice pubblico. Creata solo la vetrina demo AutoLuca con due veicoli, senza recapiti fittizi. Immagini locali in JSON come data URL (1,35 MB per immagine ritagliata). Da completare storage definitivo, recensioni per host, disponibilità comune, traduzioni e collaudo browser integrato. Nessun deploy o merge su main.
+
+## 2 gennaio 2027 · Claude · ADV-04 campagne in corso
+
+Stato: in corso. Ramo feat/adv-04-campagne da f3ce602 (feat/adv-integrazione), worktree separato. Responsabile Claude.
+
+- Attività: area "Pubblicità" del backoffice (/noleggia/adv, /nuova, /campagna/:id, /campagna/:id/modifica), creazione guidata in 5 passaggi, anteprima degli annunci, gestione e stati delle campagne. Nessun pagamento reale, nessun motore di rotazione.
+- File nuovi, tutti isolati: src/features/advertising/ (components, pages, services, hooks, preview, tests, index.js), docs/adv/campaign-data-contract.md, screenshot docs/adv/screenshots/adv-04-*.
+- File modificati: MOVIQ.md. Eventuale piccola estensione compatibile di src/features/storefront/components/ImageCropper.jsx (formato di ritaglio per la grafica promozionale), da segnalare a fine lavoro.
+- Non tocco: src/App.jsx, src/components/HostSidebar.jsx, src/routes/Listing.jsx, src/routes/host/HostLayout.jsx, src/lib/supabase.js, supabase/, local/ (solo lettura di local/client.mjs), scripts/, Docker, configurazioni di produzione, rotazione e transazioni economiche.
+- Backend: le API campagne non esistono ancora (adv.my_campaigns è l'unica esposta). Uso un adapter con mock locale sostituibile, caricato solo dall'anteprima, fuori dalla build di produzione.
+- Ambiente: anteprima su http://127.0.0.1:5178, Supabase locale moviq-dev in sola lettura. Porte 5175, 5176 e 5177 non toccate. Nessuna scrittura su database, nessun deploy.
