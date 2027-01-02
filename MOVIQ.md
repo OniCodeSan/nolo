@@ -58,3 +58,16 @@ Base 66eae8a, ramo docs/moviq-coordinamento. Aggiornati MOVIQ-ADV.md e MOVIQ.md.
 Ramo feat/adv-01-architettura da 650821a. Ambito riservato: docs/adv, MOVIQ-ADV.md e registro. Contratto dati, modello economico e simulazioni offline. Nessuna modifica alle rotte, allo schema in uso o ai servizi Google e Stripe.
 
 Esito ADV-01: [architettura v1](docs/adv/README.md) completata come specifica. Definiti confini dei ruoli, contratti UI, stati, eventi, rotazione e contabilità territoriale. In docs/adv/budget.mjs simulatore offline. Superati 5 test con `node --test docs/adv/budget.test.mjs`, inclusi 90 scenari di ripartizione in centesimi. Prossimi rami proposti: feat/adv-02-vetrina per Claude e feat/adv-03-database per Codex. Nessuna API o migrazione applicata.
+
+## 2 gennaio 2027 · Claude · ADV-02 vetrina in corso
+
+Stato: in corso. Ramo feat/adv-02-vetrina da a10ca62 (docs/moviq-coordinamento), worktree separato. Responsabile Claude.
+
+- Attività: vetrina pubblica /autonoleggio/{slug}, catalogo della flotta con filtri, sezione backoffice "La mia vetrina", SEO e punti di aggancio ADV (solo eventi, nessun addebito).
+- File nuovi, tutti isolati: src/features/storefront/ (components, pages, services, preview, tests), docs/adv/storefront-data-contract.md, docs/adv/screenshots/.
+- File modificati: solo MOVIQ.md.
+- Non tocco: src/App.jsx, Listing.jsx, HostLayout.jsx, AdminLayout.jsx, Vehicle.jsx, supabase/, local/ (uso solo in lettura local/client.mjs), Docker, i18n condivisi, configurazioni di produzione.
+- Rotte e menu: documentati nel contratto per l'integrazione di Codex.
+- Ambiente: Supabase Docker moviq-dev in sola lettura dal frontend di anteprima su http://127.0.0.1:5176. Il frontend sulla 5175 resta com'è.
+- Campi della vetrina mancanti nello schema: simulati da un adapter locale nel browser dell'anteprima.
+- Impatto sui dati: nessuna scrittura sul database locale né su quello di produzione. Nessun deploy.
