@@ -1,0 +1,224 @@
+// Prova end-to-end della sezione "MoviQ Advertising" (ADV-07B/C/D).
+// Si esegue da dashboard.e2e.mjs (che fornisce browser, accesso e controlli):
+//   node src/features/advertising/tests/dashboard.e2e.mjs --only admin
+// Accesso con admin@moviq.test (profiles.is_admin sul Supabase locale). Il
+// ruolo pubblicitario (Super Admin / amministratore) è simulato dal mock.
+
+// Chiavi economiche che l'amministratore normale non deve mai ricevere.
+export const ADMIN_FORBIDDEN_KEYS = /"(google\w*|internal\w*|margin\w*|revenue\w*|bps|fees?\w*|refunds?\w*|ledger|balance\w*|contribution\w*|split\w*|policy\w*|cash\w*|invested\w*|avgInvestment\w*|economic)"\s*:/i;
+
+const resetAdmin = (page, role = 'superadmin') => page.evaluate((r) => {
+  localStorage.setItem('moviq.adv.preview.seed', 'demo');
+  window.__advMock.sim.reset('demo');
+  window.__advMock.sim.restoreNetwork();
+  window.__advMock.admin.sim.reset();
+  window.__advMock.admin.sim.setRole(r);
+  for (const k of Object.keys(sessionStorage)) if (k.startsWith('moviq.adv.admin.')) sessionStorage.removeItem(k);
+}, role);
+
+const setRole = (page, role) => page.evaluate((r) => window.__advMock.admin.sim.setRole(r), role);
+const dialog = (page) => page.getByTestId('adm-dialog');
+const tileValue = (page, key) => page.locator(`[data-testid="adm-tile"][data-key="${key}"] [data-testid="adm-tile-value"]`).innerText();
+
+export async function adminSuite(h) {
+  for (const device of ['desktop', 'mobile']) await run(h, device);
+}
+
+async function run({ open, go, check, shot, noOverflow, mainText, download, assert }, device) {
+  const mobile = device === 'mobile';
+  const tag = mobile ? 'mobile' : 'desktop';
+  const { ctx, page } = await open(device, 'admin@moviq.test');
+  await resetAdmin(page);
+
+  await check(`${device} · admin: panoramica Super Admin con economia, commerciale e traffico`, async () => {
+    await go(page, '/admin/adv');
+    await page.getByTestId('adm-economic').waitFor();
+    assert.equal(await page.getByTestId('adm-shell').getAttribute('data-role'), 'superadmin');
+    assert.equal(await page.locator('[data-testid="adm-economic"] [data-testid="adm-tile"]').count(), 11);
+    for (const k of ['cashInCents', 'purchasedCents', 'deliveredCents', 'internalCents', 'googleReservedCents', 'googleCommittedCents', 'googleSpentCents', 'googleAvailableCents', 'refundsCents', 'contributionCents']) {
+      assert.match(await tileValue(page, k), /€/, k);
+    }
+    assert.equal(await tileValue(page, 'feesCents'), '—', 'commissioni non disponibili: trattino, non un numero inventato');
+    await page.getByTestId('adm-commercial').waitFor();
+    await page.getByTestId('adm-traffic').waitFor();
+    await page.getByTestId('adm-trend-chart').waitFor();
+    assert.ok((await mainText(page)).includes('Dati simulati'));
+    await noOverflow(page);
+    await shot(page, `admin-panoramica-${tag}`);
+  });
+
+  await check(`${device} · admin: cambio periodo, filtro persistente`, async () => {
+    const before = await page.getByTestId('adm-period-label').innerText();
+    const clicks = await tileValue(page, 'clicks');
+    await page.getByRole('combobox', { name: 'Periodo' }).selectOption('last7');
+    await page.waitForFunction((o) => document.querySelector('[data-testid="adm-period-label"]')?.textContent !== o, before);
+    await page.waitForFunction((o) => document.querySelector('[data-testid="adm-tile"][data-key="clicks"] [data-testid="adm-tile-value"]')?.textContent !== o, clicks);
+    await go(page, '/admin/adv/campagne');
+    await go(page, '/admin/adv');
+    assert.equal(await page.getByRole('combobox', { name: 'Periodo' }).inputValue(), 'last7');
+    await page.getByRole('combobox', { name: 'Periodo' }).selectOption('custom');
+    await page.getByLabel('Dal giorno', { exact: true }).fill('2026-12-10');
+    await page.getByLabel('Al giorno', { exact: true }).fill('2026-12-01');
+    await page.getByText('La data di inizio deve precedere quella di fine.').first().waitFor();
+    await page.getByRole('combobox', { name: 'Periodo' }).selectOption('last30');
+  });
+
+  if (!mobile) {
+    await check('desktop · moderazione: anteprime desktop e mobile, controlli e motivazione obbligatoria', async () => {
+      await go(page, '/admin/adv/moderazione');
+      await page.getByTestId('adm-review').waitFor();
+      assert.equal(await page.locator('[data-testid="adm-queue"] button').count(), 6);
+      assert.equal(await page.locator('[data-testid="adm-previews"] [data-testid="adv-preview"]').count(), 2);
+      await shot(page, 'admin-moderazione-desktop');
+      await page.locator('[data-testid="adm-queue"] button', { hasText: 'Mergellina' }).click();
+      await page.waitForFunction(() => document.querySelector('[data-testid="adm-review"]')?.dataset.id === 'cmp-mergellina-noleggi-6');
+      assert.equal(await page.locator('[data-check="phone"]').getAttribute('data-ok'), 'false');
+      await page.getByTestId('adm-action-reject').click();
+      await dialog(page).waitFor();
+      assert.match(await page.getByTestId('adm-dialog-operator').innerText(), /admin@moviq\.test/);
+      await page.getByTestId('adm-dialog-confirm').click();
+      assert.match(await page.getByTestId('adm-dialog-error').innerText(), /motivazione/);
+      await page.getByTestId('adm-dialog-reason').selectOption('other');
+      await page.getByTestId('adm-dialog-confirm').click();
+      assert.match(await page.getByTestId('adm-dialog-error').innerText(), /Altro/);
+      await page.getByTestId('adm-dialog-reason').selectOption('misleading');
+      await page.getByTestId('adm-dialog-note').fill('Il numero di telefono va tolto dal titolo.');
+      await page.getByTestId('adm-dialog-confirm').click();
+      await dialog(page).waitFor({ state: 'detached' });
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid="adm-queue"] button').length === 5);
+      const s = await page.evaluate(() => window.__advMock.admin.sim.state());
+      const c = s.campaigns.find(x => x.id === 'cmp-mergellina-noleggi-6');
+      assert.equal(c.status, 'draft');
+      assert.equal(c.review.reason, 'Informazioni ingannevoli. Il numero di telefono va tolto dal titolo.');
+      const a = s.audit.at(-1);
+      assert.equal(a.action, 'campaign.reject'); assert.equal(a.operator.email, 'admin@moviq.test'); assert.equal(a.entity.id, c.id);
+    });
+
+    await check('desktop · moderazione: approvazione della campagna di AutoLuca visibile al noleggiatore, annullo senza effetti', async () => {
+      await page.locator('[data-testid="adm-queue"] button', { hasText: 'AutoLuca' }).click();
+      await page.waitForFunction(() => document.querySelector('[data-testid="adm-review"]')?.dataset.id === 'cmp-3');
+      await page.keyboard.press('a');
+      await dialog(page).waitFor();
+      await page.getByRole('button', { name: 'Annulla' }).click();
+      await dialog(page).waitFor({ state: 'detached' });
+      assert.equal(await page.evaluate(() => window.__advMock.sim.list().find(c => c.id === 'cmp-3').status), 'review', 'annullare non cambia nulla');
+      await page.getByTestId('adm-action-approve').click();
+      await page.getByTestId('adm-dialog-confirm').click();
+      await dialog(page).waitFor({ state: 'detached' });
+      assert.equal(await page.evaluate(() => window.__advMock.sim.list().find(c => c.id === 'cmp-3').status), 'approved');
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid="adm-queue"] button').length === 4);
+    });
+  }
+
+  await check(`${device} · campagne: filtri, ricerca, CSV`, async () => {
+    await go(page, '/admin/adv/campagne');
+    await page.getByTestId('adm-campaign-table').waitFor();
+    const total = Number((await page.getByTestId('adm-campaign-table-count').innerText()).match(/\d+/)[0]);
+    assert.ok(total > 50, String(total));
+    await page.getByRole('combobox', { name: 'Stato' }).selectOption('suspended');
+    await page.waitForFunction((t) => !document.querySelector('[data-testid="adm-campaign-table-count"]')?.textContent.startsWith(String(t)), total);
+    const n = Number((await page.getByTestId('adm-campaign-table-count').innerText()).match(/\d+/)[0]);
+    assert.ok(n >= 1 && n < total);
+    if (!mobile) {
+      const csv = await download(page, () => page.getByRole('button', { name: 'Esporta CSV' }).click());
+      assert.match(csv.name, /^moviq-campagne-admin-\d{4}-\d{2}-\d{2}\.csv$/);
+      const lines = csv.text.replace(/^\uFEFF/, '').trim().split('\r\n');
+      assert.equal(lines.length, n + 1);
+      assert.match(lines[0], /^Campagna;ID;Inserzionista;Formato;Località;Budget;Inizio;Fine;Stato;Pagamento;Visualizzazioni;Clic;CTR;Anomalie$/);
+      assert.ok(lines.slice(1).every(l => l.includes(';Sospesa;')));
+    }
+    await page.getByRole('button', { name: 'Azzera filtri' }).click();
+    await page.getByRole('searchbox').fill('cmp-sassi-rent-8');
+    await page.getByText('1 risultato').waitFor();
+    await noOverflow(page);
+    await page.getByRole('searchbox').fill('');
+    if (!mobile) await shot(page, 'admin-campagne-desktop');
+  });
+
+  await check(`${device} · campagna: sospensione con motivo e riattivazione, storico con operatore`, async () => {
+    await go(page, '/admin/adv/campagne/cmp-1');
+    await page.getByTestId('adm-campaign').waitFor();
+    if (!mobile) await page.getByTestId('adm-campaign-economic').waitFor();
+    await page.getByTestId('adm-action-suspend').click();
+    await page.getByTestId('adm-dialog-reason').selectOption('suspicious_traffic');
+    await page.getByTestId('adm-dialog-confirm').click();
+    await dialog(page).waitFor({ state: 'detached' });
+    await page.getByTestId('adm-action-reactivate').waitFor();
+    assert.match(await page.getByTestId('adm-history').innerText(), /Sospesa[\s\S]*Traffico sospetto[\s\S]*admin@moviq\.test/);
+    assert.equal(await page.evaluate(() => window.__advMock.sim.list().find(c => c.id === 'cmp-1').status), 'suspended');
+    await page.getByTestId('adm-action-reactivate').click();
+    await page.getByTestId('adm-dialog-reason').selectOption('resolved');
+    await page.getByTestId('adm-dialog-confirm').click();
+    await page.getByTestId('adm-action-suspend').waitFor();
+    assert.equal(await page.evaluate(() => window.__advMock.sim.list().find(c => c.id === 'cmp-1').status), 'active');
+    await noOverflow(page);
+    await shot(page, `admin-campagna-${tag}`);
+  });
+
+  await check(`${device} · inserzionisti: segmenti e CSV con importi solo per il Super Admin`, async () => {
+    await go(page, '/admin/adv/inserzionisti');
+    await page.getByTestId('adm-advertiser-table').waitFor();
+    await page.locator('[data-testid="adm-segments"] button', { hasText: 'Mai acquistato' }).click();
+    const never = (await page.locator('[data-testid="adm-segments"] button', { hasText: 'Mai acquistato' }).innerText()).match(/\d+/)[0];
+    await page.getByText(`${never} risultati`).waitFor();
+    await page.locator('[data-testid="adm-segments"] button', { hasText: 'Tutti' }).click();
+    if (!mobile) {
+      const csv = await download(page, () => page.getByRole('button', { name: 'Esporta CSV' }).click());
+      assert.match(csv.text.split('\r\n')[0], /Investito;Medio/);
+    }
+    await noOverflow(page);
+    await shot(page, `admin-inserzionisti-${tag}`);
+  });
+
+  await check(`${device} · errore di rete con "Riprova"`, async () => {
+    await page.evaluate(() => window.__advMock.sim.failNext('dashboard'));
+    await go(page, '/admin/adv');
+    await page.getByText('Non è stato possibile caricare i dati.').waitFor();
+    await page.evaluate(() => window.__advMock.sim.restoreNetwork());
+    await page.getByRole('button', { name: 'Riprova' }).click();
+    await page.getByTestId('adm-economic').waitFor();
+  });
+
+  await check(`${device} · amministratore normale: nessun dato economico, sezioni riservate, accesso negato registrato`, async () => {
+    await setRole(page, 'admin');
+    await go(page, '/admin/adv');
+    await page.getByTestId('adm-economic-reserved').waitFor();
+    assert.equal(await page.getByTestId('adm-shell').getAttribute('data-role'), 'admin');
+    assert.equal(await page.getByTestId('adm-economic').count(), 0);
+    assert.equal(await page.locator('[data-testid="adm-tile"][data-key="avgInvestmentCents"]').count(), 0);
+    const nav = await page.locator('nav[aria-label="MoviQ Advertising"] a').evaluateAll(els => els.map(e => e.dataset.section));
+    assert.deepEqual(nav, ['dashboard', 'moderation', 'campaigns', 'advertisers', 'anomalies']);
+    for (const path of ['/admin/adv/contabilita', '/admin/adv/google-ads', '/admin/adv/configurazione', '/admin/adv/territori', '/admin/adv/registro']) {
+      await go(page, path);
+      await page.getByTestId('adm-reserved').waitFor();
+    }
+    const dump = await page.evaluate(async () => {
+      const a = window.__advMock.admin.api;
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+      const out = [await a.dashboard({ from: '2026-01-01', to: today }), await a.campaigns(), await a.campaign('cmp-1'), await a.moderationQueue(), await a.advertisers(), await a.anomalies()];
+      const denied = [];
+      for (const m of ['ledger', 'googleAds', 'territories', 'config', 'scenarios', 'audit']) { try { await a[m](); denied.push(`${m}:visibile`); } catch (e) { denied.push(`${m}:${e.code}`); } }
+      try { await a.saveConfig({ values: {}, effectiveAt: today, reason: 'prova', expectedVersion: 1 }); denied.push('saveConfig:ok'); } catch (e) { denied.push(`saveConfig:${e.code}`); }
+      return { json: JSON.stringify(out), denied };
+    });
+    assert.doesNotMatch(dump.json, ADMIN_FORBIDDEN_KEYS);
+    assert.ok(dump.denied.every(d => d.endsWith(':FORBIDDEN')), dump.denied.join(','));
+    await go(page, '/admin/adv/inserzionisti');
+    await page.getByTestId('adm-advertiser-table').waitFor();
+    if (!mobile) {
+      const csv = await download(page, () => page.getByRole('button', { name: 'Esporta CSV' }).click());
+      assert.doesNotMatch(csv.text, /Investito|Medio/);
+    }
+    await go(page, '/admin/adv/campagne/cmp-1');
+    await page.getByTestId('adm-campaign').waitFor();
+    assert.equal(await page.getByTestId('adm-campaign-economic').count(), 0);
+    assert.doesNotMatch(await mainText(page), /Quota Google|Quota interna|Accantonato/);
+    await noOverflow(page);
+    await shot(page, `admin-ruolo-amministratore-${tag}`);
+    await setRole(page, 'superadmin');
+    const denied = await page.evaluate(() => window.__advMock.admin.sim.state().audit.filter(a => a.action === 'access.denied' && a.operator.email === 'admin@moviq.test').length);
+    assert.ok(denied >= 7, String(denied));
+  });
+
+  await ctx.close();
+}

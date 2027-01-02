@@ -164,7 +164,7 @@ async function hostSuite(device) {
     await page.waitForURL(/formato=brand/);
     await settle(page);
     await page.getByTestId('adv-vehicles-section').waitFor();
-    assert.equal(await page.locator('[data-testid="adv-vehicles"] li').count(), 0);
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="adv-vehicles"] li').length === 0, null, { timeout: 10000 });
     await page.getByRole('combobox', { name: 'Formato' }).selectOption('');
     await page.getByRole('combobox', { name: 'Località' }).selectOption({ label: 'Monza (MB)' });
     await page.getByRole('combobox', { name: 'Stato' }).selectOption('ended');
@@ -345,7 +345,7 @@ if (!ONLY || ONLY === 'host') {
 
 // La parte amministrativa (ADV-07B/C/D) è in admin.e2e.mjs, importata qui.
 if (!ONLY || ONLY === 'admin') {
-  const { adminSuite } = await import('./admin.e2e.mjs').catch(() => ({ adminSuite: null }));
+  const { adminSuite } = await import('./admin.e2e.mjs').catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return { adminSuite: null }; throw e; });
   if (adminSuite) await adminSuite({ open, go, check, shot, noOverflow, mainText, download, assert, HOST_FORBIDDEN_KEYS });
 }
 

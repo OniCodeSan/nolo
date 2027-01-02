@@ -7,7 +7,8 @@ import { toCsv, csvFileName, downloadCsv } from './csv.js';
 import { romeToday } from '../services/campaignModel.js';
 
 // Tabella condivisa da dashboard noleggiatore e Super Admin (ADV-07).
-// columns: [{ key, label, sortable = true, align, render(row), csv: false | { type, value(row) }, width, hideOnMobile }]
+// columns: [{ key, label, sortable = true, align, render(row), csv: false | { type, value(row) }, width, hidden }]
+// hidden: true = colonna solo nel CSV (dati completi senza allargare la tabella).
 // Ordinamento, ricerca, paginazione ed esportazione CSV sono sempre sui dati
 // già filtrati e autorizzati che la pagina ha ricevuto: il CSV non chiede
 // nulla di più al server.
@@ -29,13 +30,14 @@ export function DataTable({
     return sortRows(filtered, sort.key, sort.dir);
   }, [filtered, sort, columns]);
   const view = paginate(sorted, page, pageSize);
+  const shown = columns.filter(c => !c.hidden);
 
   const toggle = (key) => {
     setPage(1);
     setSort(s => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
   };
   const exportCsv = () => {
-    const cols = columns.filter(c => c.csv !== false).map(c => ({ key: c.key, label: c.label, type: c.csv?.type, value: c.csv?.value }));
+    const cols = columns.filter(c => c.csv !== false).map(c => ({ key: c.key, label: c.csv?.label || c.label, type: c.csv?.type, value: c.csv?.value }));
     downloadCsv(csvFileName(csvName, romeToday()), toCsv(sorted, cols));
   };
 
@@ -70,7 +72,7 @@ export function DataTable({
           <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Txt T={T} size={12} color={T.ink2}>Ordina per</Txt>
             <select value={`${sort.key}:${sort.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(':'); setSort({ key, dir }); setPage(1); }} style={{ height: 32, borderRadius: 8, border: `1px solid ${T.line}`, fontFamily: T.fontBody, fontSize: 12, background: T.surface, flex: 1, minWidth: 0 }}>
-              {columns.filter(c => c.sortable !== false).flatMap(c => [
+              {shown.filter(c => c.sortable !== false).flatMap(c => [
                 <option key={`${c.key}:desc`} value={`${c.key}:desc`}>{c.label} ↓</option>,
                 <option key={`${c.key}:asc`} value={`${c.key}:asc`}>{c.label} ↑</option>,
               ])}
@@ -83,7 +85,7 @@ export function DataTable({
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
             <thead>
               <tr>
-                {columns.map(c => {
+                {shown.map(c => {
                   const active = sort.key === c.key;
                   const aria = active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
                   return (
@@ -102,7 +104,7 @@ export function DataTable({
             <tbody>
               {view.rows.map(r => (
                 <tr key={r[rowKey]} data-row={r[rowKey]} style={{ background: rowTone?.(r) || undefined }}>
-                  {columns.map(c => <td key={c.key} style={{ ...cell, textAlign: c.align || 'left', whiteSpace: c.wrap ? 'normal' : 'nowrap' }}>{c.render ? c.render(r) : r[c.key] ?? '—'}</td>)}
+                  {shown.map(c => <td key={c.key} style={{ ...cell, textAlign: c.align || 'left', whiteSpace: c.wrap ? 'normal' : 'nowrap' }}>{c.render ? c.render(r) : r[c.key] ?? '—'}</td>)}
                   {rowHref && (
                     <td style={cell}>
                       <Link to={rowHref(r)} aria-label={rowLabel ? rowLabel(r) : 'Apri dettaglio'} style={{ display: 'inline-flex', color: T.ink1 }}><Icon name="chevron" size={16} T={T} /></Link>

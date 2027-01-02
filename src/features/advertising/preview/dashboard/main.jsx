@@ -22,15 +22,17 @@ import { Vehicle } from '../../../../routes/Vehicle.jsx';
 import { useViewport } from '../../../../hooks/useViewport.js';
 import { supabase } from '../../../../lib/supabase.js';
 import i18n from '../../../../i18n/index.js';
-import { StorefrontPage, StorefrontEditor, configureStorefront } from '../../../storefront/index.js';
+import { StorefrontPage, StorefrontEditor, configureStorefront, getPublicStorefront } from '../../../storefront/index.js';
 import { databaseStore } from '../../../storefront/services/databaseStore.js';
 import { AdvHome, CampaignWizard, CampaignDetail, configureAdvertising } from '../../index.js';
 import { AdvStats, CampaignStats, AdvPayments, configureAnalytics } from '../../analytics/index.js';
 import { listMyCampaigns } from '../../services/campaignService.js';
+import { AdvAdminRoutes, configureAdvAdmin } from '../../admin/index.js';
 import { createMockAdvApi } from '../mockApi.js';
 import { mockPlaces } from '../mockPlaces.js';
 import { createMockAnalyticsApi } from './mockAnalytics.js';
 import { demoHostCampaigns } from './demoHost.js';
+import { createMockAdminApi } from './mockAdmin.js';
 
 i18n.changeLanguage('it');
 document.documentElement.lang = 'it';
@@ -49,11 +51,20 @@ const { api, sim } = createMockAdvApi({ ownCars, seed: () => (seedName() === 'em
 configureAdvertising({ api, places: mockPlaces });
 const analytics = createMockAnalyticsApi({ getCampaigns: (hostId) => listMyCampaigns(hostId) });
 configureAnalytics({ api: analytics });
-window.__advMock = { api, sim, analytics };
+// Sezione admin: ruolo (Super Admin / amministratore) scelto nel pannello
+// "Simula MoviQ"; operatore = utente della sessione Supabase locale.
+const admin = createMockAdminApi({
+  getOperator: async () => { const { data } = await supabase.auth.getSession(); const u = data.session?.user; return u ? { id: u.id, email: u.email } : null; },
+  profileOf: async (hostId) => { const res = await getPublicStorefront(hostId); if (!res) return { brand: null, cars: [] }; const { cars, ...brand } = res.store; return { brand: { ...brand, slug: res.canonicalSlug }, cars }; },
+  ensureHostSeed: () => sim.list(),
+});
+configureAdvAdmin({ api: admin.api });
+window.__advMock = { api, sim, analytics, admin };
 
 function resetTo(seed, path = '/noleggia/adv') {
   localStorage.setItem(SEED_KEY, seed);
   sim.reset(seed);
+  admin.sim.reset();
   sessionStorage.removeItem('moviq.adv.stats.query');
   window.location.assign(path);
 }
@@ -65,6 +76,18 @@ function Index() {
     ['/noleggia/adv/campagna/cmp-1/statistiche', 'Statistiche di una campagna attiva'],
     ['/noleggia/adv/pagamenti', 'Pagamenti'],
   ];
+  const adminLinks = [
+    ['/admin/adv', 'Panoramica economica, commerciale e traffico'],
+    ['/admin/adv/moderazione', 'Moderazione delle campagne in revisione'],
+    ['/admin/adv/campagne', 'Tutte le campagne'],
+    ['/admin/adv/inserzionisti', 'Inserzionisti'],
+    ['/admin/adv/configurazione', 'Configurazione economica e simulatore (Super Admin)'],
+    ['/admin/adv/territori', 'Territori (Super Admin)'],
+    ['/admin/adv/google-ads', 'Google Ads, simulato (Super Admin)'],
+    ['/admin/adv/contabilita', 'Contabilità (Super Admin)'],
+    ['/admin/adv/anomalie', 'Anomalie'],
+    ['/admin/adv/registro', 'Registro delle attività (Super Admin)'],
+  ];
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '32px 20px' }}>
       <H T={T} as="h1" size="h2">Anteprima ADV-07 · Dashboard pubblicitaria</H>
@@ -75,6 +98,10 @@ function Index() {
       <H T={T} as="h2" size="h4">Noleggiatore (host@moviq.test)</H>
       <ul style={{ display: 'grid', gap: 8, padding: 0, listStyle: 'none', margin: '10px 0 20px' }}>
         {host.map(([to, label]) => <li key={to}><Link to={to} style={{ fontFamily: T.fontBody, fontSize: 15, color: T.ink1 }}>{label}</Link></li>)}
+      </ul>
+      <H T={T} as="h2" size="h4">MoviQ Advertising (admin@moviq.test · ruolo attuale: {admin.sim.role() === 'superadmin' ? 'Super Admin' : 'Amministratore'})</H>
+      <ul style={{ display: 'grid', gap: 8, padding: 0, listStyle: 'none', margin: '10px 0 20px' }}>
+        {adminLinks.map(([to, label]) => <li key={to}><Link to={to} style={{ fontFamily: T.fontBody, fontSize: 15, color: T.ink1 }}>{label}</Link></li>)}
       </ul>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <Button T={T} variant="outline" size="sm" onClick={() => resetTo('demo')}>Dati dimostrativi</Button>
@@ -96,6 +123,12 @@ function Simulator() {
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             <button type="button" style={btn} onClick={() => resetTo('demo')}>Dati dimostrativi</button>
             <button type="button" style={btn} onClick={() => resetTo('empty')}>Nessuna campagna</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }} data-testid="adv-sim-role">
+            <span>Ruolo admin:</span>
+            {[['superadmin', 'Super Admin'], ['admin', 'Amministratore']].map(([r, l]) => (
+              <button key={r} type="button" aria-pressed={admin.sim.role() === r} style={{ ...btn, fontWeight: admin.sim.role() === r ? 700 : 400, background: admin.sim.role() === r ? T.accent : T.surface }} onClick={() => { admin.sim.setRole(r); window.location.reload(); }}>{l}</button>
+            ))}
           </div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             <button type="button" style={btn} onClick={() => { sim.failNext('*'); alert('Le chiamate al backend falliranno finché non ripristini la rete.'); }}>Simula errore di rete</button>
@@ -130,7 +163,7 @@ function Shell() {
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: T.bg, color: T.ink1, fontFamily: T.fontBody }}>
       <SkeletonStyles T={T} />
       <div style={{ background: '#ffe287', textAlign: 'center', font: '13px/26px Arial', flex: 'none' }}>
-        MoviQ · Anteprima ADV-07 · Dati simulati · <Link to="/">Indice</Link> · <Link to="/noleggia/adv">Pubblicità</Link>
+        MoviQ · Anteprima ADV-07 · Dati simulati · <Link to="/">Indice</Link> · <Link to="/noleggia/adv">Pubblicità</Link> · <Link to="/admin/adv">Admin</Link>
       </div>
       <main style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
         <Routes>
@@ -150,7 +183,8 @@ function Shell() {
             <Route path="*" element={<NotIncluded to="/noleggia/adv" label="Vai a Pubblicità" />} />
           </Route>
           <Route path="/admin" element={<AdminLayout T={T} isDesktop={isDesktop} />}>
-            <Route path="*" element={<NotIncluded to="/" label="Torna all’indice" />} />
+            <Route path="adv/*" element={<AdvAdminRoutes T={T} />} />
+            <Route path="*" element={<NotIncluded to="/admin/adv" label="Vai a MoviQ Advertising" />} />
           </Route>
           <Route path="*" element={<NotIncluded to="/" label="Torna all’indice" />} />
         </Routes>
