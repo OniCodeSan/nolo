@@ -59,15 +59,51 @@ Ramo feat/adv-01-architettura da 650821a. Ambito riservato: docs/adv, MOVIQ-ADV.
 
 Esito ADV-01: [architettura v1](docs/adv/README.md) completata come specifica. Definiti confini dei ruoli, contratti UI, stati, eventi, rotazione e contabilità territoriale. In docs/adv/budget.mjs simulatore offline. Superati 5 test con `node --test docs/adv/budget.test.mjs`, inclusi 90 scenari di ripartizione in centesimi. Prossimi rami proposti: feat/adv-02-vetrina per Claude e feat/adv-03-database per Codex. Nessuna API o migrazione applicata.
 
-## 2 gennaio 2027 · Claude · ADV-02 vetrina in corso
+## 2 gennaio 2027 · Claude · ADV-02 vetrina
 
-Stato: in corso. Ramo feat/adv-02-vetrina da a10ca62 (docs/moviq-coordinamento), worktree separato. Responsabile Claude.
+Stato: completato sul ramo, in attesa di integrazione da parte di Codex. Ramo feat/adv-02-vetrina da a10ca62 (docs/moviq-coordinamento), worktree separato. Responsabile Claude. Nessun merge su main, nessun deploy.
 
-- Attività: vetrina pubblica /autonoleggio/{slug}, catalogo della flotta con filtri, sezione backoffice "La mia vetrina", SEO e punti di aggancio ADV (solo eventi, nessun addebito).
-- File nuovi, tutti isolati: src/features/storefront/ (components, pages, services, preview, tests), docs/adv/storefront-data-contract.md, docs/adv/screenshots/.
-- File modificati: solo MOVIQ.md.
-- Non tocco: src/App.jsx, Listing.jsx, HostLayout.jsx, AdminLayout.jsx, Vehicle.jsx, supabase/, local/ (uso solo in lettura local/client.mjs), Docker, i18n condivisi, configurazioni di produzione.
-- Rotte e menu: documentati nel contratto per l'integrazione di Codex.
-- Ambiente: Supabase Docker moviq-dev in sola lettura dal frontend di anteprima su http://127.0.0.1:5176. Il frontend sulla 5175 resta com'è.
-- Campi della vetrina mancanti nello schema: simulati da un adapter locale nel browser dell'anteprima.
-- Impatto sui dati: nessuna scrittura sul database locale né su quello di produzione. Nessun deploy.
+- Attività: vetrina pubblica /autonoleggio/{slug}, catalogo della flotta con filtri, ordinamento e date, backoffice "La mia vetrina" con ritaglio di logo e copertina e anteprima desktop e smartphone, SEO con JSON-LD AutoRental e breadcrumb, punti di aggancio ADV (solo eventi, nessun addebito).
+- File nuovi in src/features/storefront/:
+  - components/: ContactActions, DevicePreview, EditorFields, ImageCropper, InfoSections, StorefrontHero, StorefrontView, VehicleCatalog;
+  - pages/: StorefrontPage, StorefrontEditor;
+  - services/: storefrontModel, storefrontService, tracking, demoData (solo anteprima);
+  - i18n.js e index.js;
+  - preview/ (index.html, main.jsx, serve.mjs): entry point temporaneo;
+  - tests/: model.test.mjs, preview.e2e.mjs.
+- Altri file nuovi: [docs/adv/storefront-data-contract.md](docs/adv/storefront-data-contract.md) e 10 screenshot in docs/adv/screenshots/.
+- File modificati: solo MOVIQ.md. Non toccati: App.jsx, Listing.jsx, Vehicle.jsx, HostLayout.jsx, AdminLayout.jsx, supabase/, local/ (solo lettura di local/client.mjs), Docker, i18n condivisi, configurazioni di produzione, package.json.
+- Campi DB necessari (dettagli nel contratto):
+  - tabella host_storefronts con slug unico, bozza e versione pubblicata in jsonb, revisione e date, più lo storico degli slug;
+  - vista pubblica con la sola versione pubblicata;
+  - recensioni collegate al noleggiatore;
+  - RPC di disponibilità;
+  - RPC my_storefront, save_storefront_draft, publish_storefront, storefront_by_slug e storefront_slug_available, con RLS per il solo titolare;
+  - cartella Cloudinary per le immagini.
+- Per Codex: rotte /autonoleggio/:slug e /noleggia/vetrina, voce di menu "La mia vetrina", /autonoleggio/ in HIDE_TABBAR, prerender e sitemap, spostamento dei testi nei file di lingua. Tutto nel §4 del contratto.
+- Simulato solo nell'anteprima:
+  - salvataggio e pubblicazione nel localStorage del browser;
+  - immagini come data URL;
+  - impostazioni e contatti fittizi di AutoLuca;
+  - host fittizio napoli-rent, senza auto e senza copertina;
+  - recensioni di prova marcate "Dati dimostrativi";
+  - eventi raccolti in un pannello.
+
+  Senza store configurato la pagina usa solo dati reali del profilo. La disponibilità per date non viene filtrata: le date passano alla scheda auto, come nella ricerca.
+- Ambiente: anteprima su http://127.0.0.1:5176 con Node 22 (`node src/features/storefront/preview/serve.mjs`), in sola lettura sullo stack moviq-dev. La 5175 non è stata toccata.
+- Test superati:
+  - `node --test src/features/storefront/tests/*.test.mjs`: 11/11.
+  - `node src/features/storefront/tests/preview.e2e.mjs`: 22/22 verifiche. Coprono:
+    - desktop e mobile;
+    - flotta, senza veicoli e senza copertina;
+    - filtri e ordinamento, date condivise;
+    - barra contatti fissa su mobile;
+    - SEO, canonical e JSON-LD;
+    - redirect dall'id del noleggiatore allo slug, vetrina inesistente in noindex;
+    - editor: anteprima, ritaglio, slug occupato, bozza, pubblicazione e pagina pubblica aggiornata, validazione;
+    - eventi ADV con campagna;
+    - assenza di dati privati nel DOM e nelle risposte;
+    - nessuna scrittura su hosts e cars, nessuna richiesta esterna, nessun errore in console.
+  - `npm run build` e build dell'anteprima completate. Resta solo l'avviso sulla dimensione dei chunk, già presente su main.
+- Impatto sui dati: nessuna scrittura sul database locale né su quello di produzione. Il login di prova usa un link magico monouso locale, senza leggere password.
+- Prossimo passaggio: Codex definisce lo schema (ADV-03) e integra rotte e menu. Poi va sostituito lo store del browser con le RPC. Non inizio altri step senza coordinamento.
