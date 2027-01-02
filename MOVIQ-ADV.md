@@ -2,7 +2,7 @@
 
 Obiettivo: un noleggiatore può pubblicare la flotta gratuitamente, scegliere cosa promuovere nella propria zona e capire quanto ha speso per ottenere visibilità e contatti. Una parte del budget finanzia campagne Google Ads per MoviQ.
 
-**Stato iniziale** · ADV-01 in corso. Modello commerciale definito, contratto dati da completare. Assegnazioni proposte, da confermare nel registro prima di lavorare. Usare il ramo di coordinamento aggiornato come base. Un ramo per attività, ad esempio `feat/adv-02-vetrina`. Test su http://127.0.0.1:5175 con dati demo. Nessun servizio esterno attivo durante le prove.
+**Stato iniziale** · ADV-01 completato come specifica. [Architettura, contratti ed esempi](docs/adv/README.md). Prossimi step paralleli ADV-02 e ADV-03. Assegnazioni proposte, da confermare nel registro prima di lavorare. Usare il ramo di coordinamento aggiornato come base. Un ramo per attività, ad esempio `feat/adv-02-vetrina`. Test su http://127.0.0.1:5175 con dati demo. Nessun servizio esterno attivo durante le prove.
 
 ## Sequenza e responsabilità
 

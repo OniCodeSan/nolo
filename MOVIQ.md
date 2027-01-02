@@ -52,3 +52,9 @@ Prossimo lavoro: ADV-01. Prima di aprire un ramo leggere la tabella nel piano e 
 ## 2 gennaio 2027 · Codex · ADV-01 in corso
 
 Base 66eae8a, ramo docs/moviq-coordinamento. Aggiornati MOVIQ-ADV.md e MOVIQ.md. Pagamento anticipato a periodo, rotazione ponderata, clic solo statistici. Priorità alla quota Google configurabile dal Super Admin e aggregata per zona. Percentuali e gestione residui ancora da definire. Prossimo lavoro: contratto dati e prove simulate di ripartizione. Nessuna integrazione attivata o spesa reale.
+
+## 2 gennaio 2027 · Codex · ADV-01 architettura
+
+Ramo feat/adv-01-architettura da 650821a. Ambito riservato: docs/adv, MOVIQ-ADV.md e registro. Contratto dati, modello economico e simulazioni offline. Nessuna modifica alle rotte, allo schema in uso o ai servizi Google e Stripe.
+
+Esito ADV-01: [architettura v1](docs/adv/README.md) completata come specifica. Definiti confini dei ruoli, contratti UI, stati, eventi, rotazione e contabilità territoriale. In docs/adv/budget.mjs simulatore offline. Superati 5 test con `node --test docs/adv/budget.test.mjs`, inclusi 90 scenari di ripartizione in centesimi. Prossimi rami proposti: feat/adv-02-vetrina per Claude e feat/adv-03-database per Codex. Nessuna API o migrazione applicata.
