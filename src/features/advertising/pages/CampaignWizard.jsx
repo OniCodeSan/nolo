@@ -71,12 +71,12 @@ function PreviewSheet({ T, ad, placeLabel, onClose }) {
   );
 }
 
-function Wizard({ T, host, isDesktop, data, initial, initialStep }) {
+function Wizard({ T, host, isDesktop, data, initial, initialStep, preset }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [, setParams] = useSearchParams();
   const { config, brand, cars } = data;
-  const w = useCampaignWizard({ host, config, brand, cars, initial, initialStep });
+  const w = useCampaignWizard({ host, config, brand, cars, initial, initialStep, preset });
   const c = w.campaign;
   const [device, setDevice] = useState('desktop');
   const [sheet, setSheet] = useState(false);
@@ -208,5 +208,10 @@ export function CampaignWizard({ T: TProp }) {
       </div>
     );
   }
-  return <Wizard key={existing.data?.id || 'new'} T={T} host={host} isDesktop={isDesktop} data={data.data} initial={existing.data} initialStep={initialStep} />;
+  // ?auto=ID (ADV-07 "Sponsorizza di nuovo"): solo auto pubblicate del titolare.
+  const autoId = !id ? params.get('auto') : null;
+  const preset = autoId && data.data.cars?.some(car => car.id === autoId)
+    ? { format: 'vehicle', carIds: [autoId], creative: { title: '', description: '', cta: null, imageUrl: null, destination: { type: 'vehicle', carId: autoId } } }
+    : undefined;
+  return <Wizard key={existing.data?.id || 'new'} T={T} host={host} isDesktop={isDesktop} data={data.data} initial={existing.data} initialStep={initialStep} preset={preset} />;
 }

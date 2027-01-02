@@ -10,11 +10,12 @@ import { saveCampaignDraft, submitCampaign, uploadCreativeImage } from '../servi
 
 const same = (a, b) => JSON.stringify(draftPayload(a)) === JSON.stringify(draftPayload(b));
 
-export function useCampaignWizard({ host, config, brand, cars, initial, initialStep }) {
+export function useCampaignWizard({ host, config, brand, cars, initial, initialStep, preset }) {
   const ownCarIds = useMemo(() => cars.map(c => c.id), [cars]);
   const opts = useMemo(() => ({ config, ownCarIds, today: romeToday() }), [config, ownCarIds]);
   const start = useMemo(() => {
-    return initial ? normalizeCampaign(initial) : emptyDraft(config);
+    // preset (ADV-07): bozza nuova già compilata, es. "Sponsorizza di nuovo" da una classifica.
+    return initial ? normalizeCampaign(initial) : { ...emptyDraft(config), ...(preset || {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial?.id, initial?.revision]);
   const [campaign, setCampaign] = useState(start);

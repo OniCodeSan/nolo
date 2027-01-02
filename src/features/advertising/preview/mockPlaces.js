@@ -101,3 +101,6 @@ export const mockPlaces = {
 };
 
 export const placeById = (id) => PLACES.find(p => p.id === id) || null;
+
+// ADV-07: accesso sincrono ai dati di prova per i mock della dashboard.
+export const PLACE_DATA = { regions: REGIONS, provinces: PROVINCES.map(([id, name, regionId]) => ({ id, name, regionId })), places: PLACES };
