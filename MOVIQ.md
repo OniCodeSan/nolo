@@ -58,3 +58,7 @@ Base 66eae8a, ramo docs/moviq-coordinamento. Aggiornati MOVIQ-ADV.md e MOVIQ.md.
 Ramo feat/adv-01-architettura da 650821a. Ambito riservato: docs/adv, MOVIQ-ADV.md e registro. Contratto dati, modello economico e simulazioni offline. Nessuna modifica alle rotte, allo schema in uso o ai servizi Google e Stripe.
 
 Esito ADV-01: [architettura v1](docs/adv/README.md) completata come specifica. Definiti confini dei ruoli, contratti UI, stati, eventi, rotazione e contabilità territoriale. In docs/adv/budget.mjs simulatore offline. Superati 5 test con `node --test docs/adv/budget.test.mjs`, inclusi 90 scenari di ripartizione in centesimi. Prossimi rami proposti: feat/adv-02-vetrina per Claude e feat/adv-03-database per Codex. Nessuna API o migrazione applicata.
+
+## 2 gennaio 2027 · Codex · ADV-03 in corso
+
+Worktree separato, ramo feat/adv-03-database da a10ca62. Riservati supabase/adv/, local/adv/, docs/adv/database.md e la presente voce. Database privato, autorizzazioni, budget simulato e prove di isolamento. Nessun intervento su storefront, menu o rotte.
