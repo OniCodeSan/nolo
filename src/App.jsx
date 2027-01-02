@@ -1,3 +1,5 @@
+import {AdvHome,CampaignWizard,CampaignDetail,configureAdvertising} from './features/advertising/index.js'
+import {databaseAdvertising} from './features/advertising/services/databaseAdvertising.js'
 import {StorefrontPage,StorefrontEditor,configureStorefront} from './features/storefront/index.js'
 import {databaseStore} from './features/storefront/services/databaseStore.js'
 import { lazy, Suspense, useEffect } from 'react';
@@ -72,6 +74,7 @@ const AdminLog        = lazy(() => import('./routes/admin/AdminLog.jsx').then(m 
 if (import.meta.env.VITE_SUPABASE_URL === 'http://127.0.0.1:56321' || import.meta.env.VITE_STOREFRONT_DB === '1') {
   configureStorefront({store:databaseStore})
 }
+if(import.meta.env.VITE_SUPABASE_URL==='http://127.0.0.1:56321') configureAdvertising(databaseAdvertising)
 const HIDE_TABBAR = [/^\/autonoleggio\//, /^\/auto\//, /^\/prenota\//, /^\/conferma$/, /^\/cerca\/dove$/, /^\/cerca\/quando$/, /^\/noleggia/, /^\/admin/, /^\/benvenuti$/];
 const HIDE_FOOTER = [/^\/auto\//, /^\/prenota\//, /^\/conferma$/, /^\/cerca/, /^\/noleggia/, /^\/admin/];
 // /magazine e articoli: la testata del Magazine ha la sua navigazione e il login accanto alla data.
@@ -189,7 +192,7 @@ export function App() {
           ? { flex: '1 0 auto', display: 'flex', flexDirection: 'column', minHeight: 0 }
           : { flex: '1 1 0', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <Routes>
-          <Route path="/autonoleggio/:slug" element={<StorefrontPage />} />
+          <Route path="/autonoleggio/:slug" element={<StorefrontPage T={T} />} />
           <Route path="/" element={<Home T={T} isDesktop={isDesktop} />} />
           <Route path="/cerca" element={<Listing T={T} isDesktop={isDesktop} />} />
           <Route path="/cerca/dove" element={<LocationPicker T={T} isDesktop={isDesktop} />} />
@@ -244,7 +247,11 @@ export function App() {
           </Route>
           <Route path="/noleggia" element={<HostLayout T={T} isDesktop={isDesktop} />}>
             <Route index element={<HostDashboard T={T} />} />
-            <Route path="vetrina" element={<StorefrontEditor />} />
+            <Route path="adv" element={<AdvHome T={T} />} />
+            <Route path="adv/nuova" element={<CampaignWizard T={T} />} />
+            <Route path="adv/campagna/:id" element={<CampaignDetail T={T} />} />
+            <Route path="adv/campagna/:id/modifica" element={<CampaignWizard T={T} />} />
+            <Route path="vetrina" element={<StorefrontEditor T={T} />} />
             <Route path="profilo" element={<HostProfile T={T} />} />
             <Route path="veicoli" element={<HostVehicles T={T} />} />
             <Route path="veicoli/nuovo" element={<HostVehicleForm T={T} mode="new" />} />

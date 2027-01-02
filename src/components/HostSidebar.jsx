@@ -14,6 +14,7 @@ export const ITEMS = [
   { id: 'statistiche',  l: 'Statistiche',       to: '/noleggia/statistiche',    i: 'eye' },
   { id: 'profilo',      l: 'Profilo aziendale', to: '/noleggia/profilo',        i: 'user' },
   { id: 'vetrina', l: 'La mia vetrina', to: '/noleggia/vetrina', i: 'home' },
+  ...(import.meta.env.VITE_SUPABASE_URL==='http://127.0.0.1:56321' ? [{ id: 'adv', l: 'Pubblicità', to: '/noleggia/adv', i: 'bolt' }] : []),
   { id: 'verifica',     l: 'Verifica account',  to: '/noleggia/verifica',       i: 'check' },
   { id: 'abbonamento',  l: 'Abbonamento',       to: '/noleggia/abbonamento',    i: 'creditCard' },
 ];

@@ -14,7 +14,7 @@ try {
  await q("insert into adv.areas(id,label,lat,lng) values($1,'Sesto',45.53,9.23)",[zone])
  await q("insert into adv.policies(area_id,bps,effective_at,actor,reason) select $1,4000,now(),id,'test' from auth.users where email='admin@moviq.test'",[zone])
  await q("select set_config('request.jwt.claim.sub',id::text,true) from auth.users where email='host@moviq.test'")
- await q('set local role authenticated')
+ assert.equal(await q("select has_function_privilege('authenticated','public.adv_save(text,uuid,int,jsonb)','execute') x"),false)
  const draft={areaId:zone,format:'fleet',name:'test',startDate:day,days:7,dailyCents:600,radiusKm:10,carIds:['polo','c3']}
  const save=v=>q("select public.adv_save('autoluca',$1,0,$2) x",[cid,v])
  await bad(()=>save({...draft,carIds:['polo','500e']}),/INVALID_CAR/)

@@ -15,28 +15,22 @@ try{
     console.log('ADV-03 schema initialized')
   }
   assert.equal((await db.query('select digest from adv.versions where version=1')).rows[0]?.digest,digest)
-  const store=readFileSync(new URL('../../supabase/adv/002_storefront.sql',import.meta.url),'utf8')
-  const hash=createHash('sha256').update(store).digest('hex')
-  const current=(await db.query('select digest from adv.versions where version=2')).rows[0]
-  if(current) assert.equal(current.digest,hash)
-  else {
-    await db.query(store)
-    await db.query('insert into adv.versions values(2,$1)',[hash])
-  }
-  const delivery=readFileSync(new URL('../../supabase/adv/003_delivery.sql',import.meta.url),'utf8')
-  const checksum=createHash('sha256').update(delivery).digest('hex')
-  const applied=(await db.query('select digest from adv.versions where version=3')).rows[0]
-  if(applied) assert.equal(applied.digest,checksum)
-  else {
-    await db.query(delivery)
-    await db.query('insert into adv.versions values(3,$1)',[checksum])
+  for(const [version,file] of [[2,'002_storefront'],[3,'003_delivery'],[4,'004_wizard'],[5,'005_start']]){
+    const source=readFileSync(new URL('../../supabase/adv/'+file+'.sql',import.meta.url),'utf8')
+    const hash=createHash('sha256').update(source).digest('hex')
+    const previous=(await db.query('select digest from adv.versions where version=$1',[version])).rows[0]
+    if(previous) assert.equal(previous.digest,hash)
+    else {
+      await db.query(source)
+      await db.query('insert into adv.versions values($1,$2)',[version,hash])
+    }
   }
   const {rows}=await db.query(`select count(*)::int tables, bool_and(rowsecurity) protected,
     bool_and(not has_table_privilege('authenticated',format('adv.%I',tablename),'select,insert,update,delete')) private
     from pg_tables where schemaname='adv'`)
-  assert.deepEqual(rows[0],{tables:13,protected:true,private:true})
+  assert.deepEqual(rows[0],{tables:14,protected:true,private:true})
   await db.query('commit')
-  console.log('Migrations 1-3 verified',rows[0])
+  console.log('Migrations 1-5 verified',rows[0])
 }finally{
   await db.query('rollback')
   await db.end()

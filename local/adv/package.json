@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"test":"node test.mjs"},"dependencies":{"pg":"^8.23.1"}}
+{"private":true,"type":"module","scripts":{"test":"node test.mjs"},"dependencies":{"italian-cap-comuni-province":"^1.2.0","pg":"^8.23.1"}}

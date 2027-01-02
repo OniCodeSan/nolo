@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
-import {Link} from 'react-router-dom'
+import {SponsoredAd,buildAd,CTAS} from '../advertising/index.js'
+import {useNavigate} from 'react-router-dom'
 import {supabase} from '../../lib/supabase.js'
 import {isValidItalyCoord} from '../../utils/geo.js'
 
@@ -10,6 +11,7 @@ function iso(value){
 }
 
 export function SponsoredSlot({cars,hosts,search,coords,T}){
+  const navigate=useNavigate()
   const [result,setResult]=useState(null)
   const point=isValidItalyCoord(coords)?coords:null
   const key=JSON.stringify({
@@ -32,20 +34,15 @@ export function SponsoredSlot({cars,hosts,search,coords,T}){
   if(!ad?.carIds?.length) return null
   const car=cars.find(c=>c.id===ad.carIds[0] && c.host===ad.hostId)
   if(!car)return null
-  const host=hosts[car.host]?.n
-  const path=ad.destination==='vehicle'?'/auto/'+encodeURIComponent(car.id):'/autonoleggio/'+encodeURIComponent(car.host)
-  const query=new URLSearchParams({cmp:ad.campaignId,dlv:ad.deliveryId,utm_source:'moviq',utm_medium:'sponsored'})
-  const title=ad.title||(ad.format==='vehicle'?car.name||[car.brand,car.model].join(' '):host||'Scopri la flotta')
-  const description=ad.description||(ad.format==='vehicle'?host:ad.carIds.length===1?'1 veicolo disponibile':ad.carIds.length+' veicoli disponibili')
-  return <Link to={path+'?'+query} style={{gridColumn:'1 / -1',display:'flex',alignItems:'center',gap:12,
-    padding:16,background:T.surface,border:'1px solid '+T.line,borderLeft:'5px solid '+T.accent,
-    borderRadius:14,textDecoration:'none',color:T.ink1,fontFamily:T.fontBody,flexWrap:'wrap'}}>
-    {ad.imageUrl && <img alt="" src={ad.imageUrl} style={{width:110,height:76,borderRadius:8,objectFit:'cover'}}/>}
-    <span style={{flex:'1 1 155px',overflowWrap:'anywhere'}}>
-      <small style={{display:'block',color:T.ink2}}>Sponsorizzato</small>
-      <strong style={{display:'block',margin:'4px 0'}}>{title}</strong>
-      <span style={{fontSize:13}}>{description}</span>
-    </span>
-    <strong style={{fontSize:14}}>{ad.cta} →</strong>
-  </Link>
+  const host=hosts[car.host]
+  const brand={...host,hostId:car.host,slug:car.host,name:host?.n||'Autonoleggio',reviewsCount:host?.reviews}
+  const creative={...ad,cta:Object.keys(CTAS).find(k=>CTAS[k]===ad.cta),
+    destination:{type:ad.destination,carId:ad.destination==='vehicle'?car.id:null}}
+  const card=buildAd({...ad,creative},{brand,cars})
+  const open=(item,id)=>{
+    const target=new URL(id?'/auto/'+encodeURIComponent(id):item.href,location.origin)
+    target.search=new URLSearchParams({cmp:ad.campaignId,dlv:ad.deliveryId,utm_source:'moviq',utm_medium:'sponsored'})
+    navigate(target.pathname+target.search+target.hash)
+  }
+  return <div style={{gridColumn:'1 / -1'}}><SponsoredAd ad={card} T={T} layout="list" onOpen={open}/></div>
 }
