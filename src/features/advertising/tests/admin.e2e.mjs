@@ -170,6 +170,137 @@ async function run({ open, go, check, shot, noOverflow, mainText, download, asse
     await shot(page, `admin-inserzionisti-${tag}`);
   });
 
+  // ─── ADV-07C · Configurazione, simulatore, territori, Google Ads ──────
+
+  await check(`${device} · configurazione: simulazione immediata, data nel passato rifiutata, nuova versione non retroattiva`, async () => {
+    await go(page, '/admin/adv/configurazione');
+    await page.getByTestId('adm-config-form').waitFor();
+    const bpsBefore = await page.evaluate(() => window.__advMock.admin.sim.state().orderBps['cmp-1']);
+    const google = page.locator('#cfg-googleBps');
+    await google.fill('35');
+    assert.match(await page.getByTestId('adm-config-complement').innerText(), /65,00%/);
+    assert.match(await tileValue(page, 'exGoogle'), /52,50/); // 150 € × 35%
+    const yesterday = await page.evaluate(() => { const d = new Date(Date.now() - 864e5); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(d); });
+    await page.getByLabel('In vigore dal').fill(yesterday);
+    await page.getByText('Non si può applicare una modifica al passato.').waitFor();
+    assert.ok(await page.getByTestId('adm-config-save').isDisabled());
+    const tomorrow = await page.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + 864e5)));
+    await page.getByLabel('In vigore dal').fill(tomorrow);
+    await page.getByTestId('adm-config-save').click();
+    await dialog(page).waitFor();
+    await page.getByTestId('adm-dialog-confirm').click();
+    await page.getByTestId('adm-dialog-error').waitFor();
+    await page.getByTestId('adm-dialog-note').fill('Prova di riduzione della quota Google');
+    await page.getByTestId('adm-dialog-confirm').click();
+    await dialog(page).waitFor({ state: 'detached' });
+    await page.locator('[data-testid="adm-config-history-table"] tbody tr', { hasText: 'Programmata' }).waitFor();
+    const st = await page.evaluate(() => window.__advMock.admin.sim.state());
+    assert.equal(st.config.length, 2); assert.equal(st.config[1].values.googleBps, 3500); assert.equal(st.config[1].operator, 'admin@moviq.test');
+    assert.equal(st.orderBps['cmp-1'], bpsBefore, 'le campagne già pagate mantengono la quota');
+    assert.equal(st.audit.at(-1).action, 'config.save');
+    await noOverflow(page);
+    await shot(page, `admin-configurazione-${tag}`);
+  });
+
+  await check(`${device} · simulatore: esempio del brief e scenari separati dai parametri reali`, async () => {
+    await go(page, '/admin/adv/configurazione?vista=simulatore');
+    await page.getByTestId('adm-sim-results').waitFor();
+    assert.equal(await tileValue(page, 'paying'), '100');
+    assert.match(await tileValue(page, 'revenueMonthly'), /^15\.000\s€$/);
+    assert.match(await tileValue(page, 'googleMonthly'), /^6000\s€$/);
+    assert.match(await tileValue(page, 'internalMonthly'), /^9000\s€$/);
+    await page.getByLabel('Percentuale paganti', { exact: true }).fill('30');
+    assert.equal(await tileValue(page, 'paying'), '150');
+    const versions = await page.evaluate(() => window.__advMock.admin.sim.state().config.length);
+    await page.getByLabel('Nome dello scenario').fill(`Scenario ${device}`);
+    await page.getByTestId('adm-scenario-save').click();
+    await page.locator('[data-scenario]', { hasText: `Scenario ${device}` }).waitFor();
+    assert.equal(await page.evaluate(() => window.__advMock.admin.sim.state().config.length), versions, 'uno scenario non crea versioni');
+    await page.locator('[data-scenario]', { hasText: `Scenario ${device}` }).getByRole('button', { name: 'Elimina' }).click();
+    await page.getByTestId('adm-dialog-confirm').click();
+    await page.locator('[data-scenario]', { hasText: `Scenario ${device}` }).waitFor({ state: 'detached' });
+    await noOverflow(page);
+    await shot(page, `admin-simulatore-${tag}`);
+  });
+
+  await check(`${device} · territori: mappa, ereditarietà delle quote, filtri e modifica`, async () => {
+    await go(page, '/admin/adv/territori');
+    await page.getByTestId('adm-map').waitFor();
+    assert.ok(await page.locator('[data-testid="adm-map"] [data-point]').count() > 20);
+    await page.getByRole('button', { name: 'Apri Campania' }).click();
+    await page.getByRole('button', { name: 'Apri Napoli' }).click();
+    const rate = (k) => page.locator(`[data-territory="${k}"] [data-rate]`);
+    assert.equal(await rate('municipality:it-napoli').getAttribute('data-rate'), '2000');
+    assert.equal(await rate('municipality:it-napoli').getAttribute('data-custom'), 'true');
+    assert.equal(await rate('municipality:it-pozzuoli').getAttribute('data-rate'), '3000');
+    assert.match(await rate('municipality:it-pozzuoli').innerText(), /da Campania/);
+    assert.equal(await rate('region:cam').getAttribute('data-custom'), 'true');
+    if (!mobile) {
+      await page.getByRole('button', { name: 'Modifica quota di Pozzuoli' }).click();
+      await page.getByTestId('adm-rate-input').fill('25');
+      await page.getByTestId('adm-dialog-note').fill('Prova quota dedicata a Pozzuoli');
+      await page.getByTestId('adm-dialog-confirm').click();
+      await dialog(page).waitFor({ state: 'detached' });
+      await page.waitForFunction(() => document.querySelector('[data-territory="municipality:it-pozzuoli"] [data-rate]')?.dataset.rate === '2500');
+      assert.equal(await rate('municipality:it-pozzuoli').getAttribute('data-custom'), 'true');
+    }
+    for (const [label, expect] of [['Molte auto, poco traffico', 'Orio al Serio'], ['Molto traffico, poche auto', 'Capri'], ['Senza copertura pubblicitaria', null]]) {
+      await page.locator('[data-testid="adm-territory-filters"] button', { hasText: label }).click();
+      await page.getByTestId('adm-territory-count').waitFor();
+      const n = Number((await page.getByTestId('adm-territory-count').innerText()).match(/\d+/)[0]);
+      assert.ok(n >= 1, label);
+      if (expect) assert.ok(await page.locator('[data-testid="adm-territory-table"] tbody', { hasText: expect }).count(), `${label}: ${expect}`);
+      await page.locator('[data-testid="adm-territory-filters"] button', { hasText: label }).click();
+    }
+    if (!mobile) {
+      const csv = await download(page, () => page.getByRole('button', { name: 'Esporta CSV' }).first().click());
+      assert.match(csv.text.split('\r\n')[0], /^\uFEFF?Territorio;Livello;Noleggiatori;/);
+    }
+    await noOverflow(page);
+    await shot(page, `admin-territori-${tag}`);
+  });
+
+  await check(`${device} · Google Ads: simulato, stop globale con conferma digitata, stop di zona, tetti`, async () => {
+    await go(page, '/admin/adv/google-ads');
+    await page.getByTestId('adm-google-simulated').waitFor();
+    if (!mobile) {
+      await page.getByTestId('adm-global-stop-button').click();
+      await dialog(page).waitFor();
+      await page.getByTestId('adm-dialog-note').fill('Verifica anomalie di spesa');
+      await page.getByTestId('adm-dialog-confirm').click();
+      assert.match(await page.getByTestId('adm-dialog-error').innerText(), /STOP/);
+      await page.getByTestId('adm-dialog-typed').fill('stop');
+      await page.getByTestId('adm-dialog-confirm').click();
+      await dialog(page).waitFor({ state: 'detached' });
+      await page.getByRole('heading', { name: 'Stop globale attivo' }).waitFor();
+      const statuses = await page.locator('[data-testid="adm-google-table"] tbody tr').allInnerTexts();
+      assert.ok(statuses.every(t => t.includes('Stop globale')), 'tutte le campagne Google ferme');
+      await page.getByTestId('adm-global-resume').click();
+      await page.getByTestId('adm-dialog-note').fill('Verifica conclusa');
+      await page.getByTestId('adm-dialog-confirm').click();
+      await page.getByTestId('adm-global-stop-button').waitFor();
+      await page.getByRole('button', { name: 'Ferma Catania (CT)' }).click();
+      await page.getByTestId('adm-dialog-note').fill('Troppi clic sospetti in zona');
+      await page.getByTestId('adm-dialog-confirm').click();
+      await page.locator('[data-testid="adm-google-table"] tr[data-row="gad-catania"]', { hasText: 'Zona ferma' }).waitFor();
+      await page.getByLabel('Tetto giornaliero').fill('5000');
+      await page.getByText('Il tetto giornaliero non può superare quello mensile.').waitFor();
+      await page.getByLabel('Tetto giornaliero').fill('250');
+      await page.getByTestId('adm-google-save').click();
+      await page.getByTestId('adm-dialog-note').fill('Più budget nel weekend');
+      await page.getByTestId('adm-dialog-confirm').click();
+      await dialog(page).waitFor({ state: 'detached' });
+      const st = await page.evaluate(() => window.__advMock.admin.sim.state());
+      assert.equal(st.google.controls.dailyCapCents, 25000);
+      assert.deepEqual(st.google.controls.stoppedAreas, ['it-catania']);
+      const actions = st.audit.slice(-4).map(a => a.action);
+      assert.deepEqual(actions, ['google.global_stop', 'google.global_resume', 'google.controls', 'google.controls']);
+      await page.getByTestId('adm-google-history').getByText('Più budget nel weekend').waitFor();
+    }
+    await noOverflow(page);
+    await shot(page, `admin-google-ads-${tag}`);
+  });
+
   await check(`${device} · errore di rete con "Riprova"`, async () => {
     await page.evaluate(() => window.__advMock.sim.failNext('dashboard'));
     await go(page, '/admin/adv');

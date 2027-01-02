@@ -207,7 +207,7 @@ export function RateCell({ T, rate }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} data-rate={rate.bps} data-custom={rate.custom ? 'true' : 'false'}>
       <strong style={{ fontFamily: T.fontBody, fontSize: 13 }}>{p}%</strong>
-      <Txt T={T} size={11} color={rate.custom ? T.ink1 : T.ink3} style={{ padding: '1px 6px', borderRadius: 6, background: rate.custom ? T.accentSoft : T.surfaceAlt }}>{rate.custom ? 'personalizzata' : `da ${rate.from}`}</Txt>
+      <Txt T={T} size={11} color={rate.custom ? T.ink1 : T.ink3} style={{ padding: '1px 6px', borderRadius: 6, background: rate.custom ? T.accentSoft : T.surfaceAlt }}>{rate.custom ? 'personalizzata' : rate.level === 'global' ? 'globale' : `da ${rate.from}`}</Txt>
     </span>
   );
 }

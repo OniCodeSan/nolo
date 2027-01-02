@@ -6,6 +6,9 @@ import { AdminAdvDashboard } from './pages/AdminAdvDashboard.jsx';
 import { AdminAdvModeration } from './pages/AdminAdvModeration.jsx';
 import { AdminAdvCampaigns, AdminAdvCampaign } from './pages/AdminAdvCampaigns.jsx';
 import { AdminAdvAdvertisers } from './pages/AdminAdvAdvertisers.jsx';
+import { AdminAdvConfig } from './pages/AdminAdvConfig.jsx';
+import { AdminAdvTerritories } from './pages/AdminAdvTerritories.jsx';
+import { AdminAdvGoogleAds } from './pages/AdminAdvGoogleAds.jsx';
 
 // Rotte della sezione "MoviQ Advertising". Da montare dentro /admin:
 //   <Route path="adv/*" element={<AdvAdminRoutes T={T} />} />
@@ -34,10 +37,10 @@ export function AdvAdminRoutes({ T }) {
         <Route path="campagne" element={<Gate section="campaigns"><AdminAdvCampaigns /></Gate>} />
         <Route path="campagne/:id" element={<Gate section="campaigns"><AdminAdvCampaign /></Gate>} />
         <Route path="inserzionisti" element={<Gate section="advertisers"><AdminAdvAdvertisers /></Gate>} />
-        <Route path="territori" element={<Gate section="territories"><Pending title="Territori" /></Gate>} />
-        <Route path="google-ads" element={<Gate section="google"><Pending title="Google Ads" /></Gate>} />
+        <Route path="territori" element={<Gate section="territories"><AdminAdvTerritories /></Gate>} />
+        <Route path="google-ads" element={<Gate section="google"><AdminAdvGoogleAds /></Gate>} />
         <Route path="contabilita" element={<Gate section="accounting"><Pending title="Contabilità" /></Gate>} />
-        <Route path="configurazione" element={<Gate section="config"><Pending title="Configurazione" /></Gate>} />
+        <Route path="configurazione" element={<Gate section="config"><AdminAdvConfig /></Gate>} />
         <Route path="anomalie" element={<Gate section="anomalies"><Pending title="Anomalie" /></Gate>} />
         <Route path="registro" element={<Gate section="audit"><Pending title="Registro" /></Gate>} />
         <Route path="*" element={<NotFound />} />

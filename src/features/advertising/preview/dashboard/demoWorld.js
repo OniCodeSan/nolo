@@ -178,7 +178,7 @@ export function demoCampaignsFor(advertisers, today = romeToday()) {
 
 // Sessioni giornaliere per comune (organico, Google Ads, altro) e contatti
 // organici: servono ai territori e alla dashboard traffico.
-const WEIGHT = { 'it-milano': 10, 'it-roma': 12, 'it-napoli': 9, 'it-torino': 5, 'it-bologna': 4, 'it-firenze': 5, 'it-palermo': 4, 'it-bari': 3, 'it-venezia': 5, 'it-fiumicino': 4, 'it-catania': 3, 'it-genova': 3, 'it-cagliari': 2, 'it-olbia': 2, 'it-orio-al-serio': 2 };
+const WEIGHT = { 'it-milano': 10, 'it-roma': 12, 'it-napoli': 9, 'it-torino': 5, 'it-bologna': 4, 'it-firenze': 5, 'it-palermo': 4, 'it-bari': 3, 'it-venezia': 5, 'it-fiumicino': 4, 'it-catania': 3, 'it-genova': 3, 'it-cagliari': 2, 'it-olbia': 2, 'it-orio-al-serio': 0.3, 'it-positano': 3, 'it-capri': 3.5, 'it-como': 3, 'it-amalfi': 2.5 };
 
 export function trafficFor(placeId, day, { paidShare = 0 } = {}) {
   const r = rng(`traffic:${placeId}:${day}`);

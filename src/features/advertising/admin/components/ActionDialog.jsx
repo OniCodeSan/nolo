@@ -10,7 +10,7 @@ import { SmallButton, controlStyle } from './AdminBits.jsx';
 
 export function ActionDialog({
   T, open, title, body, reasons, reasonRequired = false, noteRequired = false, noteLabel = 'Nota (facoltativa)', confirmLabel = 'Conferma',
-  tone = 'dark', operator, typed, onConfirm, onClose, validate, testId = 'adm-dialog',
+  tone = 'dark', operator, typed, onConfirm, onClose, validate, testId = 'adm-dialog', children, hideNote = false,
 }) {
   const [reasonCode, setReasonCode] = useState('');
   const [note, setNote] = useState('');
@@ -59,12 +59,13 @@ export function ActionDialog({
             </select>
           </label>
         )}
-        <label style={{ display: 'grid', gap: 4 }}>
+        {children}
+        {!hideNote && <label style={{ display: 'grid', gap: 4 }}>
           <Txt T={T} size={12} weight={600}>{needNote && !noteRequired ? 'Nota (obbligatoria con “Altro”)' : noteLabel}</Txt>
-          <textarea ref={reasons ? undefined : first} value={note} onChange={(e) => setNote(e.target.value.slice(0, 500))} rows={3} data-testid="adm-dialog-note"
+          <textarea ref={reasons || children ? undefined : first} value={note} onChange={(e) => setNote(e.target.value.slice(0, 500))} rows={3} data-testid="adm-dialog-note"
             style={{ ...controlStyle(T, { width: '100%', height: 'auto' }), padding: 8, resize: 'vertical', lineHeight: 1.4 }} />
           <Txt T={T} size={11} color={T.ink3} style={{ textAlign: 'right' }}>{note.length}/500 · la nota è visibile nel registro{reasons ? ' e al noleggiatore' : ''}</Txt>
-        </label>
+        </label>}
         {typed && (
           <label style={{ display: 'grid', gap: 4 }}>
             <Txt T={T} size={12} weight={600}>Per confermare digita {typed}</Txt>

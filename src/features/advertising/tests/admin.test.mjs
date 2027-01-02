@@ -61,7 +61,7 @@ test('albero dei territori: somme per livello e filtri', () => {
     regions: [{ id: 'cam', name: 'Campania' }, { id: 'lom', name: 'Lombardia' }],
     provinces: [{ id: 'NA', name: 'Napoli', regionId: 'cam' }, { id: 'MI', name: 'Milano', regionId: 'lom' }],
     places: [{ id: 'a', name: 'A', province: 'NA', regionId: 'cam', center: [40, 14] }, { id: 'b', name: 'B', province: 'NA', regionId: 'cam', center: [41, 14] }, { id: 'c', name: 'C', province: 'MI', regionId: 'lom', center: [45, 9] }],
-    stats: { a: { hosts: 2, fleet: 30, activeCampaigns: 1, googleReservedCents: 1000, googleSpentCents: 300, googleCommittedCents: 100, organicSessions: 100 }, b: { hosts: 1, fleet: 5, organicSessions: 900 } },
+    stats: { a: { hosts: 2, fleet: 30, activeCampaigns: 1, googleReservedCents: 1000, googleSpentCents: 300, googleCommittedCents: 100, organicSessions: 100 }, b: { hosts: 1, fleet: 5, organicSessions: 1900 } },
     overrides: { 'region:cam': 3000 }, globalBps: 4000,
   });
   const cam = tree.find(r => r.id === 'cam');

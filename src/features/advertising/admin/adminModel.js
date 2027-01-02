@@ -238,7 +238,7 @@ export const TERRITORY_FILTERS = {
   noCoverage: { label: 'Senza copertura pubblicitaria', test: (r) => r.hosts > 0 && r.activeCampaigns === 0 },
 };
 
-export const TERRITORY_THRESHOLDS = { minAdvertisers: 2, minActivationCents: 2000, manyCars: 20, lowSessionsPerCar: 15, highSessions: 800, fewCars: 8 };
+export const TERRITORY_THRESHOLDS = { minAdvertisers: 2, minActivationCents: 2000, manyCars: 20, lowSessionsPerCar: 15, highSessions: 1500, fewCars: 8 };
 
 // Somma dei figli per i livelli superiori. Le percentuali non si sommano.
 // googleCommittedCents = impegni aperti (non ancora confermati come spesa).
