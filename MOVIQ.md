@@ -122,3 +122,5 @@ Anteprima integrata temporanea 5177, URL /autonoleggio/autoluca-sesto e /noleggi
 
 ## Codex · ADV-05 in corso
 Ramo feat/adv-05-rotazione da f3ce602, worktree adv05. Riservati supabase/adv/003, local/adv, src/routes/Listing.jsx, src/features/adDelivery e docs/adv/rotation.md. Nessuna modifica al wizard di Claude.
+
+ADV-05 · Implementati API di salvataggio, elenco e stati, approvazione interna, selezione geografica e rotazione ponderata. [Contratto per Claude](docs/adv/rotation.md). Migrazione 003 applicata solo al DB locale. Catalogo iniziale di cinque località. Verifiche superate: build, 16 test unitari, suite SQL ADV-03, vetrina e rotazione (1.000 opportunità, pesi 60/40, 584/416 e 615/385 in due esecuzioni). Test con rollback, nessun acquisto o annuncio persistente. Segnalato avviso dimensione bundle. Restano da integrare wizard e card ADV-04, verificare nel browser e registrare eventi ADV-06. Nessun merge su main o deploy.

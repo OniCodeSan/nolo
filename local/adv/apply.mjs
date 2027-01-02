@@ -23,12 +23,20 @@ try{
     await db.query(store)
     await db.query('insert into adv.versions values(2,$1)',[hash])
   }
+  const delivery=readFileSync(new URL('../../supabase/adv/003_delivery.sql',import.meta.url),'utf8')
+  const checksum=createHash('sha256').update(delivery).digest('hex')
+  const applied=(await db.query('select digest from adv.versions where version=3')).rows[0]
+  if(applied) assert.equal(applied.digest,checksum)
+  else {
+    await db.query(delivery)
+    await db.query('insert into adv.versions values(3,$1)',[checksum])
+  }
   const {rows}=await db.query(`select count(*)::int tables, bool_and(rowsecurity) protected,
     bool_and(not has_table_privilege('authenticated',format('adv.%I',tablename),'select,insert,update,delete')) private
     from pg_tables where schemaname='adv'`)
   assert.deepEqual(rows[0],{tables:13,protected:true,private:true})
   await db.query('commit')
-  console.log('Migrations 1-2 verified',rows[0])
+  console.log('Migrations 1-3 verified',rows[0])
 }finally{
   await db.query('rollback')
   await db.end()

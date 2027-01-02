@@ -1,3 +1,4 @@
+import { SponsoredSlot } from '../features/adDelivery/SponsoredSlot.jsx';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -453,7 +454,7 @@ function MapMiniCard({ T, car, host, saved, toggleSaved, onClick, onClose, pinPo
   );
 }
 
-function ListingDesktop({ T, cars, hosts, allCount, search, dateLabel, filters, setFilters, saved, toggleSaved, view, setView, userLoc, onSearchLocation, onPickLocation, onSearchDate, onCar, onOpenSheet, onClearCategory, onClearLocation, onClearFilters, loading, hasLocation }) {
+function ListingDesktop({ sponsored, T, cars, hosts, allCount, search, dateLabel, filters, setFilters, saved, toggleSaved, view, setView, userLoc, onSearchLocation, onPickLocation, onSearchDate, onCar, onOpenSheet, onClearCategory, onClearLocation, onClearFilters, loading, hasLocation }) {
   const { t } = useTranslation();
   const [pinned, setPinned] = useState(null);
   const [cardOpen, setCardOpen] = useState(false);
@@ -542,6 +543,7 @@ function ListingDesktop({ T, cars, hosts, allCount, search, dateLabel, filters, 
                 onOpenSheet={onOpenSheet} />
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                {sponsored}
                 {cars.map(c => (
                   <VehicleCardDesktop key={c.id} T={T} car={c} host={hosts[c.host]}
                     saved={saved} toggleSaved={toggleSaved} onClick={() => onCar(c.id)} />
@@ -581,6 +583,7 @@ function ListingDesktop({ T, cars, hosts, allCount, search, dateLabel, filters, 
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+              {sponsored}
               {cars.map(c => (
                 <VehicleCardDesktop key={c.id} T={T} car={c} host={hosts[c.host]}
                   saved={saved} toggleSaved={toggleSaved} onClick={() => onCar(c.id)} />
@@ -663,7 +666,7 @@ function ListingInitialMobile({ T, cars, nearest, hosts, saved, toggleSaved, onS
   );
 }
 
-function ListingMobile({ T, cars, hosts, search, dateLabel, filters, setFilters, saved, toggleSaved, onCar, onSearchLocation, onHome, userLoc, onOpenSheet, onClearCategory, onClearLocation, onClearFilters, loading, hasLocation }) {
+function ListingMobile({ sponsored, T, cars, hosts, search, dateLabel, filters, setFilters, saved, toggleSaved, onCar, onSearchLocation, onHome, userLoc, onOpenSheet, onClearCategory, onClearLocation, onClearFilters, loading, hasLocation }) {
   const { t } = useTranslation();
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, background: T.bg }}>
@@ -714,6 +717,7 @@ function ListingMobile({ T, cars, hosts, search, dateLabel, filters, setFilters,
         </div>
       ) : (
         <div style={{ flex: 1, overflow: 'auto', padding: '12px 14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {sponsored}
           {cars.map(c => (
             <VehicleListCardMobile key={c.id} T={T} car={c} hosts={hosts}
               saved={saved} toggleSaved={toggleSaved} onClick={() => onCar(c.id)} />
@@ -833,6 +837,7 @@ function ListingResults({ T, isDesktop }) {
 
   const common = {
     T, cars, hosts, search, dateLabel, filters, setFilters, saved, toggleSaved, loading,
+    sponsored: <SponsoredSlot T={T} cars={cars} hosts={hosts} search={search} coords={searchCoords} />,
     userLoc: userLoc.loc,
     onCar: (id) => {
       const ids = getSessionAnonIds();
