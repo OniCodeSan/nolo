@@ -187,3 +187,13 @@ Ramo feat/adv-06-07-integrazione. Applicate in locale 009_dashboard e 010_action
 ## ADV-08 · Proposta per Claude
 
 Preparato [brief guide e video](docs/adv/adv-08-guide.md) dalla base 5cbfa15. Lavorazione non avviata. ADV-07 resta a Codex.
+
+## 2 gennaio 2027 · Claude · ADV-08 guide e video in corso
+
+Stato: in corso. Ramo feat/adv-08-guide da 300db1f (feat/adv-06-07-integrazione, brief docs/adv/adv-08-guide.md), worktree separato ../nolo-adv-08. Responsabile Claude. Sottofasi con commit intermedi: 08A centro guide, 08B prime operazioni, 08C pubblicità, 08D video.
+
+- Attività: centro guide per i noleggiatori (/noleggia/guide e /noleggia/guide/:slug, consultabile anche senza accesso), guide illustrate con schermate locali e due video dimostrativi con sottotitoli e trascrizioni.
+- File: src/features/advGuides/, public/adv-guides/, docs/adv/adv-08*, docs/adv/screenshots/adv-08-*. In MOVIQ.md solo questa voce.
+- Non tocco: src/App.jsx, menu condivisi, ADV-07, database, pagamenti, Google Ads, integrazione finale, supabase/, local/ (solo lettura di local/client.mjs), scripts/.
+- Dati: nessuna scrittura su Supabase. L'anteprima passa da un proxy locale: letture dal Supabase moviq-dev, scritture simulate in memoria con dati fittizi. Servizi esterni (foto, indirizzi, mappa) sostituiti da risposte locali solo nell'anteprima.
+- Ambiente: anteprima http://127.0.0.1:5182, Node 22. Porte 5175–5181 non toccate.
