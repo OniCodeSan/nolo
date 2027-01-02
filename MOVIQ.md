@@ -48,3 +48,7 @@ Completato. Questa configurazione sostituisce le istruzioni PGlite e la porta 51
 Base 624c44c, ramo docs/moviq-coordinamento. Ambito di questa attività: MOVIQ.md e [MOVIQ-ADV.md](MOVIQ-ADV.md). Consultati ricerca, contatti veicolo e rotte del pannello. Verificato HTTP 200 sulla porta 5175. Piano redatto, implementazione da iniziare. Nessuna modifica applicativa, migrazione, spesa o pubblicazione in produzione.
 
 Prossimo lavoro: ADV-01. Prima di aprire un ramo leggere la tabella nel piano e registrare qui ID, responsabile, ramo, base e file coinvolti. A fine intervento aggiornare stato, verifiche e lavoro residuo. Un solo responsabile per ogni modifica condivisa a rotte, navigazione e schema. Mai inserire credenziali nel registro.
+
+## 2 gennaio 2027 · Codex · ADV-01 in corso
+
+Base 66eae8a, ramo docs/moviq-coordinamento. Aggiornati MOVIQ-ADV.md e MOVIQ.md. Pagamento anticipato a periodo, rotazione ponderata, clic solo statistici. Priorità alla quota Google configurabile dal Super Admin e aggregata per zona. Percentuali e gestione residui ancora da definire. Prossimo lavoro: contratto dati e prove simulate di ripartizione. Nessuna integrazione attivata o spesa reale.
