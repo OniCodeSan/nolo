@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {connect,migration} from './db.mjs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -14,12 +15,20 @@ try{
     console.log('ADV-03 schema initialized')
   }
   assert.equal((await db.query('select digest from adv.versions where version=1')).rows[0]?.digest,digest)
+  const store=readFileSync(new URL('../../supabase/adv/002_storefront.sql',import.meta.url),'utf8')
+  const hash=createHash('sha256').update(store).digest('hex')
+  const current=(await db.query('select digest from adv.versions where version=2')).rows[0]
+  if(current) assert.equal(current.digest,hash)
+  else {
+    await db.query(store)
+    await db.query('insert into adv.versions values(2,$1)',[hash])
+  }
   const {rows}=await db.query(`select count(*)::int tables, bool_and(rowsecurity) protected,
     bool_and(not has_table_privilege('authenticated',format('adv.%I',tablename),'select,insert,update,delete')) private
     from pg_tables where schemaname='adv'`)
-  assert.deepEqual(rows[0],{tables:11,protected:true,private:true})
+  assert.deepEqual(rows[0],{tables:13,protected:true,private:true})
   await db.query('commit')
-  console.log('Migration 1 verified',rows[0])
+  console.log('Migrations 1-2 verified',rows[0])
 }finally{
   await db.query('rollback')
   await db.end()

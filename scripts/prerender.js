@@ -51,6 +51,11 @@ async function collectRoutes() {
   const routes = [];
   const sb = (SUPABASE_URL && SUPABASE_KEY) ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
+  if (sb && process.env.VITE_STOREFRONT_DB === '1') {
+    const {data,error}=await sb.rpc('storefront_index');
+    if(error) throw error;
+    for(const {slug} of data) routes.push('/autonoleggio/'+slug);
+  }
   for (const lang of LANGS) {
     for (const p of STATIC_ALL_LANGS) routes.push(withLang(lang, p));
     if (lang === 'it' || lang === 'en') for (const p of STATIC_IT_EN) routes.push(withLang(lang, p));

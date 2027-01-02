@@ -97,6 +97,8 @@ function localizedUrls(neutralPath, opts = {}, langs = LANGS) {
 }
 
 async function main() {
+  const shops = process.env.VITE_STOREFRONT_DB === '1' ? await supabase.rpc('storefront_index') : {data:[]};
+  if (shops.error) throw shops.error;
   const [cars, blog] = await Promise.all([fetchCarSlugs(), fetchBlogSlugs()]);
 
   const urls = [
@@ -116,6 +118,7 @@ async function main() {
       images: b.cover_image_url ? [b.cover_image_url] : [],
     }, b.langs)),
     // Schede auto: dati di catalogo (IT), non tradotte → un solo URL.
+    ...shops.data.map(({slug}) => urlNode(`${SITE_URL}/autonoleggio/${slug}`)),
     ...cars.map(car => urlNode(`${SITE_URL}/auto/${car.id}`, {
       lastmod: car.updated_at?.slice(0, 10),
       priority: '0.6',

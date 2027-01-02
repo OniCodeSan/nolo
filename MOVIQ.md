@@ -64,3 +64,58 @@ Esito ADV-01: [architettura v1](docs/adv/README.md) completata come specifica. D
 Worktree separato, ramo feat/adv-03-database da a10ca62. Riservati supabase/adv/, local/adv/, docs/adv/database.md e la presente voce. Database privato, autorizzazioni, budget simulato e prove di isolamento. Nessun intervento su storefront, menu o rotte.
 
 Esito ADV-03 · [Database e comandi](docs/adv/database.md). Migrazione 001 applicata unicamente al PostgreSQL demo di MoviQ. Verificata la riesecuzione con 11 tabelle private protette. Prove a due aziende, richieste simultanee, pagamenti ripetuti, budget e cinque test aritmetici superati. Durante i primi test negativi il DB locale ha interrotto le connessioni ed è entrato temporaneamente in recovery. Causa non determinata. Ripuliti gli schemi di test, sostituite tre prove di accesso negato con ispezione dei privilegi. Verificare i log locali prima di ripetere quelle prove dirette. Frontend 5175 raggiungibile. Nessuna modifica alla vetrina o alla produzione. Nessuna spesa. Restano da integrare API e interfaccia. Claude può proseguire ADV-02 indipendentemente.
+## 2 gennaio 2027 · Claude · ADV-02 vetrina
+
+Stato: completato sul ramo, in attesa di integrazione da parte di Codex. Ramo feat/adv-02-vetrina da a10ca62 (docs/moviq-coordinamento), worktree separato. Responsabile Claude. Nessun merge su main, nessun deploy.
+
+- Attività: vetrina pubblica /autonoleggio/{slug}, catalogo della flotta con filtri, ordinamento e date, backoffice "La mia vetrina" con ritaglio di logo e copertina e anteprima desktop e smartphone, SEO con JSON-LD AutoRental e breadcrumb, punti di aggancio ADV (solo eventi, nessun addebito).
+- File nuovi in src/features/storefront/:
+  - components/: ContactActions, DevicePreview, EditorFields, ImageCropper, InfoSections, StorefrontHero, StorefrontView, VehicleCatalog;
+  - pages/: StorefrontPage, StorefrontEditor;
+  - services/: storefrontModel, storefrontService, tracking, demoData (solo anteprima);
+  - i18n.js e index.js;
+  - preview/ (index.html, main.jsx, serve.mjs): entry point temporaneo;
+  - tests/: model.test.mjs, preview.e2e.mjs.
+- Altri file nuovi: [docs/adv/storefront-data-contract.md](docs/adv/storefront-data-contract.md) e 10 screenshot in docs/adv/screenshots/.
+- File modificati: solo MOVIQ.md. Non toccati: App.jsx, Listing.jsx, Vehicle.jsx, HostLayout.jsx, AdminLayout.jsx, supabase/, local/ (solo lettura di local/client.mjs), Docker, i18n condivisi, configurazioni di produzione, package.json.
+- Campi DB necessari (dettagli nel contratto):
+  - tabella host_storefronts con slug unico, bozza e versione pubblicata in jsonb, revisione e date, più lo storico degli slug;
+  - vista pubblica con la sola versione pubblicata;
+  - recensioni collegate al noleggiatore;
+  - RPC di disponibilità;
+  - RPC my_storefront, save_storefront_draft, publish_storefront, storefront_by_slug e storefront_slug_available, con RLS per il solo titolare;
+  - cartella Cloudinary per le immagini.
+- Per Codex: rotte /autonoleggio/:slug e /noleggia/vetrina, voce di menu "La mia vetrina", /autonoleggio/ in HIDE_TABBAR, prerender e sitemap, spostamento dei testi nei file di lingua. Tutto nel §4 del contratto.
+- Simulato solo nell'anteprima:
+  - salvataggio e pubblicazione nel localStorage del browser;
+  - immagini come data URL;
+  - impostazioni e contatti fittizi di AutoLuca;
+  - host fittizio napoli-rent, senza auto e senza copertina;
+  - recensioni di prova marcate "Dati dimostrativi";
+  - eventi raccolti in un pannello.
+
+  Senza store configurato la pagina usa solo dati reali del profilo. La disponibilità per date non viene filtrata: le date passano alla scheda auto, come nella ricerca.
+- Ambiente: anteprima su http://127.0.0.1:5176 con Node 22 (`node src/features/storefront/preview/serve.mjs`), in sola lettura sullo stack moviq-dev. La 5175 non è stata toccata.
+- Test superati:
+  - `node --test src/features/storefront/tests/*.test.mjs`: 11/11.
+  - `node src/features/storefront/tests/preview.e2e.mjs`: 22/22 verifiche. Coprono:
+    - desktop e mobile;
+    - flotta, senza veicoli e senza copertina;
+    - filtri e ordinamento, date condivise;
+    - barra contatti fissa su mobile;
+    - SEO, canonical e JSON-LD;
+    - redirect dall'id del noleggiatore allo slug, vetrina inesistente in noindex;
+    - editor: anteprima, ritaglio, slug occupato, bozza, pubblicazione e pagina pubblica aggiornata, validazione;
+    - eventi ADV con campagna;
+    - assenza di dati privati nel DOM e nelle risposte;
+    - nessuna scrittura su hosts e cars, nessuna richiesta esterna, nessun errore in console.
+  - `npm run build` e build dell'anteprima completate. Resta solo l'avviso sulla dimensione dei chunk, già presente su main.
+- Impatto sui dati: nessuna scrittura sul database locale né su quello di produzione. Il login di prova usa un link magico monouso locale, senza leggere password.
+- Prossimo passaggio: Codex definisce lo schema (ADV-03) e integra rotte e menu. Poi va sostituito lo store del browser con le RPC. Non inizio altri step senza coordinamento.
+
+## Codex · Integrazione ADV-02 e ADV-03
+Ramo feat/adv-integrazione, basi ec4c644 e b41b281. Ambito: rotte, menu, adapter e persistenza delle vetrine locali.
+
+Esito integrazione locale. Risolto conflitto del registro preservando entrambi i contributi. Rotte in src/App.jsx, menu in src/components/HostSidebar.jsx, adapter databaseStore.js e risoluzione pubblica in storefrontService.js. Migrazione supabase/adv/002_storefront.sql tramite local/adv/apply.mjs dopo la 001. Test local/adv/storefront.test.mjs con rollback. Configurati scripts/prerender.js e scripts/generate-sitemap.js per gli slug pubblicati con VITE_STOREFRONT_DB=1. Non abilitare in produzione prima di migrazioni e collaudo.
+
+Anteprima integrata temporanea 5177, URL /autonoleggio/autoluca-sesto e /noleggia/vetrina. Porte 5175 e 5176 lasciate invariate. Per riavvio con Docker accessibile usare il server locale del ramo integrato sulla 5175 quando libera. Database locale su 56322, accesso API 56321. Verifiche: build Vite, 11 test modello, privilegi e revisioni SQL, cinque RPC del contratto via HTTP, indice pubblico. Creata solo la vetrina demo AutoLuca con due veicoli, senza recapiti fittizi. Immagini locali in JSON come data URL (1,35 MB per immagine ritagliata). Da completare storage definitivo, recensioni per host, disponibilità comune, traduzioni e collaudo browser integrato. Nessun deploy o merge su main.

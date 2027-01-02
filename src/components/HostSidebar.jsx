@@ -13,6 +13,7 @@ export const ITEMS = [
   { id: 'pagamenti',    l: 'Pagamenti',         to: '/noleggia/pagamenti',      i: 'euro' },
   { id: 'statistiche',  l: 'Statistiche',       to: '/noleggia/statistiche',    i: 'eye' },
   { id: 'profilo',      l: 'Profilo aziendale', to: '/noleggia/profilo',        i: 'user' },
+  { id: 'vetrina', l: 'La mia vetrina', to: '/noleggia/vetrina', i: 'home' },
   { id: 'verifica',     l: 'Verifica account',  to: '/noleggia/verifica',       i: 'check' },
   { id: 'abbonamento',  l: 'Abbonamento',       to: '/noleggia/abbonamento',    i: 'creditCard' },
 ];
