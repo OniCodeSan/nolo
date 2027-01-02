@@ -1,3 +1,6 @@
+import {analyticsApi,adminApi} from './features/advertising/services/dashboardApi.js'
+import {configureAnalytics} from './features/advertising/analytics/index.js'
+import {configureAdvAdmin} from './features/advertising/admin/index.js'
 import {AdvStats,CampaignStats,AdvPayments} from './features/advertising/analytics/index.js'
 import {AdvAdminRoutes} from './features/advertising/admin/index.js'
 const localDashboard=import.meta.env.VITE_SUPABASE_URL==='http://127.0.0.1:56321'
@@ -77,7 +80,11 @@ const AdminLog        = lazy(() => import('./routes/admin/AdminLog.jsx').then(m 
 if (import.meta.env.VITE_SUPABASE_URL === 'http://127.0.0.1:56321' || import.meta.env.VITE_STOREFRONT_DB === '1') {
   configureStorefront({store:databaseStore})
 }
-if(import.meta.env.VITE_SUPABASE_URL==='http://127.0.0.1:56321') configureAdvertising(databaseAdvertising)
+if(localDashboard){
+ configureAdvertising(databaseAdvertising)
+ configureAnalytics({api:analyticsApi})
+ configureAdvAdmin({api:adminApi})
+}
 const HIDE_TABBAR = [/^\/autonoleggio\//, /^\/auto\//, /^\/prenota\//, /^\/conferma$/, /^\/cerca\/dove$/, /^\/cerca\/quando$/, /^\/noleggia/, /^\/admin/, /^\/benvenuti$/];
 const HIDE_FOOTER = [/^\/auto\//, /^\/prenota\//, /^\/conferma$/, /^\/cerca/, /^\/noleggia/, /^\/admin/];
 // /magazine e articoli: la testata del Magazine ha la sua navigazione e il login accanto alla data.

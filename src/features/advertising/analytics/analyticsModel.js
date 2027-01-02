@@ -97,8 +97,8 @@ export function metrics(t = {}) {
   return {
     contacts,
     ctr: safeDiv(num(t.clicks), num(t.impressions)),
-    cpcCents: safeDiv(num(t.spendCents), num(t.clicks)),
-    cpaCents: safeDiv(num(t.spendCents), contacts),
+    cpcCents: t.spendCents == null ? null : safeDiv(num(t.spendCents), num(t.clicks)),
+    cpaCents: t.spendCents == null ? null : safeDiv(num(t.spendCents), contacts),
   };
 }
 
@@ -379,7 +379,7 @@ export function buildSuggestions({ report, campaigns = [], cars = [], brand = nu
 const countsOf = (r = {}) => {
   const out = {};
   for (const k of COUNT_KEYS) out[k] = num(r[k]);
-  out.spendCents = num(r.spendCents);
+  out.spendCents = r.spendCents == null ? null : num(r.spendCents);
   return out;
 };
 const rangeOf = (r) => (r && isIsoDate(r.from) && isIsoDate(r.to) ? { from: r.from, to: r.to, days: diffDays(r.from, r.to) + 1 } : null);

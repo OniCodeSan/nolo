@@ -174,3 +174,12 @@ Stato: completato sul ramo feat/adv-07-dashboard (da 2c9ef26, feat/adv-04-05-int
 Ramo feat/adv-06-07-integrazione, uniti e47bd51 e 44d9446. Migrazione 008_dashboard_roles applicata al solo DB locale. Ruoli ADV espliciti con verifica profiles.is_admin, default admin senza privilegi economici. adv_access restituisce il ruolo della sessione. Dashboard economica, regole Google e report globale riservati a superadmin. Rotte e menu montati solo in locale. Build e 55 test unitari passati, suite SQL tracking con rollback superata.
 
 Le nuove pagine restano nello stato scollegato finché non vengono configurati gli adapter. Da fare report noleggiatore, API operative Admin separate dalle economiche, riconciliazione, audit dei rifiuti e test browser integrati. Nessun deploy o modifica a main.
+
+## Codex · ADV-07 · Dashboard integrata parzialmente
+
+Ramo feat/adv-06-07-integrazione. Applicate in locale 009_dashboard e 010_actions. Collegati dashboardApi.js e reportRows.js tramite App.jsx per Supabase locale sulla 56321. Anteprima http://127.0.0.1:5181/noleggia/adv/statistiche. Nessun deploy o modifica a main.
+
+- Noleggiatore · statistiche e confronto tra periodi, filtri, cronologia moderazione senza note interne, pagamenti registrati. Costi non consuntivati null. Nessuna geolocalizzazione del visitatore.
+- Admin · panoramica, campagne, inserzionisti, moderazione e anomalie. Test SQL su replay, permessi, cronologia. Liste operative e registro su 366 giorni. Gli alert provengono dal rilevamento degli ultimi 90 giorni.
+- Super Admin · movimenti da ordini e ripartizioni, controlli parziali, registro azioni riuscite. Restano impegni e spese Google, riconciliazione completa, accessi negati, configurazione, simulazioni e quote territoriali. Nessun collegamento al provider.
+- Build riuscita con avviso bundle. Passati 56 test unitari, cinque suite SQL e lettura HTTP autenticata AutoLuca. Admin locale senza ruolo ADV persistente. Test dei ruoli in transazione annullata. Chromium bloccato da macOS, nel browser integrato verificata la pagina protetta prima del login. Restano collaudo autenticato desktop e mobile e verifica delle schermate con dati popolati.

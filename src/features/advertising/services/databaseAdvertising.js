@@ -3,7 +3,7 @@ import {distanceKm} from '../../../utils/geo.js'
 import {AdvError,getAdvertiserProfile} from './campaignService.js'
 import {duplicateDraft,draftPayload,normalizeCampaign} from './campaignModel.js'
 
-async function rpc(name,args={}){
+export async function rpc(name,args={}){
   const {data,error}=await supabase.rpc(name,args)
   if(error) throw new AdvError(error.message)
   return data
