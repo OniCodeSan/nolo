@@ -183,3 +183,7 @@ Ramo feat/adv-06-07-integrazione. Applicate in locale 009_dashboard e 010_action
 - Admin · panoramica, campagne, inserzionisti, moderazione e anomalie. Test SQL su replay, permessi, cronologia. Liste operative e registro su 366 giorni. Gli alert provengono dal rilevamento degli ultimi 90 giorni.
 - Super Admin · movimenti da ordini e ripartizioni, controlli parziali, registro azioni riuscite. Restano impegni e spese Google, riconciliazione completa, accessi negati, configurazione, simulazioni e quote territoriali. Nessun collegamento al provider.
 - Build riuscita con avviso bundle. Passati 56 test unitari, cinque suite SQL e lettura HTTP autenticata AutoLuca. Admin locale senza ruolo ADV persistente. Test dei ruoli in transazione annullata. Chromium bloccato da macOS, nel browser integrato verificata la pagina protetta prima del login. Restano collaudo autenticato desktop e mobile e verifica delle schermate con dati popolati.
+
+## ADV-08 · Proposta per Claude
+
+Preparato [brief guide e video](docs/adv/adv-08-guide.md) dalla base 5cbfa15. Lavorazione non avviata. ADV-07 resta a Codex.
