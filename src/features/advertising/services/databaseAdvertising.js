@@ -56,3 +56,11 @@ const places={
   }
 }
 export const databaseAdvertising={api,places}
+
+export const advReports={
+  report:(h,date_from,date_to,cid=null)=>rpc('adv_report',{h,date_from,date_to,cid}),
+  anomalies:(days=7)=>rpc('adv_anomalies',{days}),
+  dashboard:(date_from,date_to)=>rpc('adv_operator_dashboard',{date_from,date_to}),
+  moderate:(cid,r,action,reason)=>rpc('adv_moderate',{cid,r,action,reason}),
+  policy:(zone,rate,valid_from,note)=>rpc('adv_policy',{zone,rate,valid_from,note})
+}

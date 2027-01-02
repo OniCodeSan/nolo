@@ -1,3 +1,4 @@
+import {trackVehicle} from '../features/adDelivery/tracking.js';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, Navigate } from 'react-router-dom';
@@ -36,8 +37,8 @@ function buildContact(car, host, search) {
 // Pulsanti di contatto diretto. layout: 'stack' (box prezzo desktop) | 'bar' (barra mobile).
 function ContactActions({ T, car, host, search, layout, toast, t }) {
   const c = buildContact(car, host, search);
-  const onWa = () => analyticsEvents.leadWhatsappClick({ car_id: car.id, host_id: car.host });
-  const onTel = () => analyticsEvents.leadCallClick({ car_id: car.id, host_id: car.host });
+  const onWa = () => { trackVehicle(car,'whatsapp_click'); analyticsEvents.leadWhatsappClick({ car_id: car.id, host_id: car.host }); };
+  const onTel = () => { trackVehicle(car,'phone_click'); analyticsEvents.leadCallClick({ car_id: car.id, host_id: car.host }); };
   const round = { border: `1px solid ${T.line}`, background: T.surface, width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', textDecoration: 'none', flex: 'none' };
 
   if (layout === 'bar') {
@@ -618,8 +619,9 @@ export function Vehicle({ T, isDesktop }) {
   const reviews = reviewsQ.data ?? [];
 
   useEffect(() => {
+    if (car?.id && car.id===id) trackVehicle(car,'vehicle_view');
     if (car?.id) logCarView(car.id, 'direct');
-  }, [car?.id]);
+  }, [car?.id,id]);
 
   const citySuffix = car?.city ? ` ${t('listing.at')} ${car.city}` : '';
   useSeo(car ? {

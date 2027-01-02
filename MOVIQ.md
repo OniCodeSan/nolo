@@ -147,3 +147,9 @@ Anteprima temporanea 5179. Build riuscita con avviso dimensione bundle. Passati 
 
 ## Codex · ADV-06 in corso
 Ramo feat/adv-06-tracking da 2c9ef26. Riservati supabase/adv/006, local/adv, src/features/adDelivery, src/routes/Vehicle.jsx, src/features/advertising/services/databaseAdvertising.js e docs/adv/tracking.md. Claude gestisce separatamente ADV-07.
+
+## Codex · ADV-06 · Implementazione locale
+
+Ramo feat/adv-06-tracking. Migrazioni 006_tracking e 007_operators applicate solo in locale. 17 tabelle protette. Collegati SponsoredSlot, eventi vetrina e Vehicle. Report, moderazione, anomalie, ripartizione Google e registro operazioni disponibili tramite advReports. [Contratto per Claude ADV-07](docs/adv/tracking.md).
+
+Build riuscita con avviso bundle. Superati 27 test unitari e 5 suite SQL locali con rollback, inclusi permessi, scadenza, duplicati e invarianza degli importi. Restano verifica browser integrata con ADV-07 e consuntivo di spesa. Nessuna spesa reale, merge su main o pubblicazione.
