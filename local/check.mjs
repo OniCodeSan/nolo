@@ -1,11 +1,10 @@
 import {createClient} from '@supabase/supabase-js'
+import {db,service,api,anon} from './client.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const accounts=JSON.parse(readFileSync(new URL('./.state/accounts.json',import.meta.url)))
-const base='http://127.0.0.1:5174'
-const db=createClient(base,'local-test-only',{auth:{persistSession:false,autoRefreshToken:false}})
+const accounts=JSON.parse(readFileSync(new URL('./.state/supabase-accounts.json',import.meta.url)))
 assert.ok((await db.auth.signInWithPassword({email:accounts[0].email,password:'wrong'})).error)
-assert.ok((await db.from('profiles').select('*')).error)
+assert.deepEqual((await db.from('profiles').select('*')).data,[])
 for(const a of accounts){
  const {data,error}=await db.auth.signInWithPassword({email:a.email,password:a.password})
  assert.ifError(error)
@@ -19,9 +18,19 @@ for(const a of accounts){
  const hosts=await db.from('hosts').select('*').eq('owner_user_id',a.id)
  assert.equal(hosts.data.length,a.role==='host'?1:0)
  const cars=await db.from('cars').select('*')
- assert.equal(cars.data.length>0,a.role==='host')
+ assert.ifError(cars.error)
+ assert.equal(cars.data.length,a.admin?8:a.role==='host'?2:0)
+ if(a.role==='host'){
+  const bucket=db.storage.from('host-documents')
+  const path='autoluca/'+crypto.randomUUID()+'.txt'
+  try {
+   assert.ifError((await bucket.upload(path,'MoviQ')).error)
+   assert.equal(await (await bucket.download(path)).data.text(),'MoviQ')
+   assert.ok((await createClient(api,anon).storage.from('host-documents').download(path)).error)
+  }finally{assert.ifError((await service.storage.from('host-documents').remove([path])).error)}
+ }
  assert.ok(cars.data.every(c=>c.status==="active"))
- assert.ok((await db.from('profiles').update({is_admin:true}).eq('id',a.id)).error)
+ if(!a.admin) assert.ok((await db.from('profiles').update({is_admin:true}).eq('id',a.id)).error)
  if(!a.admin&&a.role==='customer'){
   const update=full_name=>db.from('profiles').update({full_name}).eq('id',a.id)
   try {
@@ -32,4 +41,4 @@ for(const a of accounts){
  assert.ifError((await db.auth.signOut()).error)
  console.log(a.email,'OK')
 }
-console.log('Veicoli demo:',(await db.from('cars_public').select('*')).data.length)
+assert.equal((await db.from('cars_public').select('*')).data.length,8)

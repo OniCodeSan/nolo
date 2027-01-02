@@ -29,3 +29,16 @@ Base c654a1a sul ramo docs/moviq-coordinamento. Modificati .gitignore e MOVIQ.md
 ## 2 gennaio 2027 · Codex · Ricontrollo dopo avvio CLI
 
 Al controllo sul ramo docs/moviq-coordinamento, base a208fe3, il test locale sulla porta 5174 è passato per i tre ruoli e otto auto demo. La build usa ancora PGlite. Nessun nuovo commit di configurazione Docker rilevato sul remoto. Accesso al motore Docker non disponibile da questa sessione. Prima di procedere con ADV, verificare dalla CLI la cartella di lavoro, il ramo e i servizi dedicati a MoviQ. Nessun deploy.
+
+## 2 gennaio 2027 · Codex · Supabase Docker dedicato
+
+Base e72c202 su docs/moviq-coordinamento. Ambito MOVIQ.md, local/ e .gitignore. Sostituzione di PGlite e verifica accessi.
+
+Completato. Questa configurazione sostituisce le istruzioni PGlite e la porta 5174 delle note precedenti.
+
+- Docker verificato. Stack Supabase CLI dedicato `moviq-dev`, rete e volumi separati da Learn e dai container MoviQ esistenti. La CLI installata pubblicava inizialmente su tutte le interfacce. Arrestato solo il nuovo stack prima del caricamento dei dati. `local/start.mjs` limita le porte a 127.0.0.1 tramite socket Unix temporaneo. Verificati i binding Docker dopo il riavvio.
+- Con Docker locale, Supabase CLI, Node 22 e dipendenze della radice installate, eseguire `npm start --prefix local`. Con la versione CLI provata (Homebrew supabase-beta 2.99.0-beta.2) usare il socket Unix locale. Per fermare il frontend usare Ctrl+C e per il solo backend `supabase stop --workdir local`. Evitare i comandi Supabase dalla radice senza workdir e il compose di produzione.
+- Frontend http://127.0.0.1:5175 con barra gialla e CSP locale. API http://127.0.0.1:56321, PostgreSQL 127.0.0.1 porta 56322, Studio http://127.0.0.1:56323, Mailpit http://127.0.0.1:56324. Le credenziali generate e i link di accesso restano in `local/.state/MoviQ.md`, escluso da Git. Amministratore tramite modulo cliente e /admin, noleggiatore /noleggia, cliente /profilo. Il vecchio archivio PGlite resta inattivo, senza importazione.
+- `local/schema.mjs` inizializza il database vuoto dagli SQL selezionati del repository. Aggiunti localmente hosts.created_at, colonne UTM, RPC admin_list_users e correzione dei riferimenti ambigui nei KPI. Escluse due viste storiche assenti e le policy di lettura pubblica della tabella cars. Il catalogo usa cars_public. Nessun webhook, cron esterno, pagamento, Edge Function o Realtime. Registrazione e reset password tramite funzioni restano fuori dalle prove.
+- `npm test --prefix local` con Chromium Playwright superato. Auth reale, password errata, logout, RLS su profili, privilegi e flotta, otto veicoli demo di cui due AutoLuca, scrittura profilo con ripristino, upload e lettura nel bucket privato host-documents con diniego anonimo e pulizia. Verificati in Chromium i tre login e i rispettivi pannelli senza errori HTTP. Verificata anche la riesecuzione del bootstrap ad ambiente attivo.
+- Nessun intervento su Learn, produzione o ADV. Nessun deploy.
