@@ -22,3 +22,7 @@ SECURITY-FIXES-DEPLOY.md
 # copia locale della dist di produzione (scripts/pull-prod.sh)
 .docker/prod-dist/
 .docker/stage-dist/
+
+# Ambiente di prova isolato
+/local/.state/
+/local/build/

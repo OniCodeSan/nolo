@@ -14,3 +14,14 @@ Leggere prima di iniziare. Aggiornare questo registro nello stesso ramo di ogni 
 ## Modello per i prossimi interventi
 
 Data e autore · Stato · Ramo e commit di partenza · Attività e file · Test ed esito · Impatto sui dati · Prossimo passaggio
+
+## 2 gennaio 2027 · Codex · Ambiente isolato per le prove
+
+Base c654a1a sul ramo docs/moviq-coordinamento. Modificati .gitignore e MOVIQ.md, aggiunti local/server.mjs, local/check.mjs e i manifest npm in local/.
+
+- Dalla radice del clone con dipendenze installate eseguire `npm ci --prefix local` e `npm start --prefix local`. Aprire http://127.0.0.1:5174 e verificare la barra gialla. Riavviare dopo ogni modifica al frontend. Usare solo questa porta per prove di scrittura.
+- PostgreSQL integrato con PGlite. Prima inizializzazione con schema.sql e seed.sql esclusivamente su un database nuovo locale. Otto auto dimostrative, due assegnate ad AutoLuca. I dati persistono tra i riavvii. Le sessioni vengono azzerate al riavvio.
+- Le credenziali generate per ogni copia restano in local/.state/accounts.json, escluso da Git insieme al database e alla build. La barra gialla cambia account. Dopo il login aprire /noleggia per la flotta, /profilo per il cliente o /admin per l'amministratore autenticato dal modulo cliente.
+- Verificato con `node local/check.mjs` a server acceso. Login e logout per tre ruoli, password errata, isolamento flotta, accesso admin, protezione del ruolo e modifica del nome con ripristino superati. Verificati anche nel browser il login noleggiatore e la dashboard con due veicoli attivi.
+- Limiti: Docker non disponibile nella sessione. API locali parziali, sessioni simulate, nessuna replica delle policy RLS, delle Edge Functions o delle integrazioni esterne. Verificare su Supabase isolato prima di rilasciare. Nessuna modifica in produzione.
+- Da coordinare con Claude prima dello sviluppo ADV. La home mostra ancora una prova gratuita di 30 giorni. Rivedere il testo per il nuovo modello gratuito.
