@@ -42,3 +42,9 @@ Completato. Questa configurazione sostituisce le istruzioni PGlite e la porta 51
 - `local/schema.mjs` inizializza il database vuoto dagli SQL selezionati del repository. Aggiunti localmente hosts.created_at, colonne UTM, RPC admin_list_users e correzione dei riferimenti ambigui nei KPI. Escluse due viste storiche assenti e le policy di lettura pubblica della tabella cars. Il catalogo usa cars_public. Nessun webhook, cron esterno, pagamento, Edge Function o Realtime. Registrazione e reset password tramite funzioni restano fuori dalle prove.
 - `npm test --prefix local` con Chromium Playwright superato. Auth reale, password errata, logout, RLS su profili, privilegi e flotta, otto veicoli demo di cui due AutoLuca, scrittura profilo con ripristino, upload e lettura nel bucket privato host-documents con diniego anonimo e pulizia. Verificati in Chromium i tre login e i rispettivi pannelli senza errori HTTP. Verificata anche la riesecuzione del bootstrap ad ambiente attivo.
 - Nessun intervento su Learn, produzione o ADV. Nessun deploy.
+
+## 2 gennaio 2027 · Codex · Piano MoviQ ADV
+
+Base 624c44c, ramo docs/moviq-coordinamento. Ambito di questa attività: MOVIQ.md e [MOVIQ-ADV.md](MOVIQ-ADV.md). Consultati ricerca, contatti veicolo e rotte del pannello. Verificato HTTP 200 sulla porta 5175. Piano redatto, implementazione da iniziare. Nessuna modifica applicativa, migrazione, spesa o pubblicazione in produzione.
+
+Prossimo lavoro: ADV-01. Prima di aprire un ramo leggere la tabella nel piano e registrare qui ID, responsabile, ramo, base e file coinvolti. A fine intervento aggiornare stato, verifiche e lavoro residuo. Un solo responsabile per ogni modifica condivisa a rotte, navigazione e schema. Mai inserire credenziali nel registro.
