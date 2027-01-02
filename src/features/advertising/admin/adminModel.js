@@ -401,6 +401,55 @@ export const ANOMALY_STATUS = { open: 'Aperta', in_progress: 'Presa in carico', 
 
 export const anomalyOrder = (a, b) => (ANOMALY_LEVELS[b.level]?.rank || 0) - (ANOMALY_LEVELS[a.level]?.rank || 0) || String(b.detectedAt).localeCompare(String(a.detectedAt));
 
+// ─── Registro delle attività ────────────────────────────────────────────
+
+export const AUDIT_ACTIONS = {
+  'campaign.approve': 'Approvazione campagna',
+  'campaign.request_changes': 'Richiesta di modifiche',
+  'campaign.reject': 'Rifiuto campagna',
+  'campaign.suspend': 'Sospensione campagna',
+  'campaign.reactivate': 'Riattivazione campagna',
+  'anomaly.take': 'Anomalia presa in carico',
+  'anomaly.resolve': 'Anomalia risolta',
+  'anomaly.reopen': 'Anomalia riaperta',
+  'config.save': 'Configurazione economica',
+  'territory.rate': 'Quota Google territoriale',
+  'google.controls': 'Controlli Google Ads',
+  'google.global_stop': 'Stop globale Google Ads',
+  'google.global_resume': 'Ripresa Google Ads',
+  'scenario.save': 'Scenario del simulatore',
+  'scenario.delete': 'Scenario eliminato',
+  'access.denied': 'Accesso negato',
+};
+
+export const AUDIT_GROUPS = {
+  campaign: 'Campagne e moderazione', anomaly: 'Anomalie', config: 'Configurazione', territory: 'Territori', google: 'Google Ads', scenario: 'Simulatore', access: 'Accessi',
+};
+
+export const AUDIT_OUTCOMES = { ok: { label: 'Riuscita', tone: 'success' }, denied: { label: 'Negata', tone: 'alert' }, error: { label: 'Errore', tone: 'alert' } };
+
+export const auditGroup = (action) => String(action || '').split('.')[0];
+
+// Filtro del registro: periodo (estremi inclusi, giorno Europe/Rome), operatore, gruppo, esito.
+export function filterAudit(rows = [], { from, to, operator, group, outcome } = {}) {
+  const day = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts));
+  return rows.filter(r => (!from || day(r.at) >= from) && (!to || day(r.at) <= to) && (!operator || r.operator?.email === operator)
+    && (!group || auditGroup(r.action) === group) && (!outcome || r.outcome === outcome));
+}
+
+// Filtro dei movimenti contabili.
+export function filterLedger(rows = [], { from, to, type, status, flag, areaId } = {}) {
+  return rows.filter(r => (!from || r.day >= from) && (!to || r.day <= to) && (!type || r.type === type) && (!status || r.status === status)
+    && (!flag || (r.flags || []).includes(flag)) && (!areaId || r.areaId === areaId));
+}
+
+export const ANOMALY_ACTIONS = {
+  take: { label: 'Prendi in carico', short: 'Prendi in carico', from: ['open'], note: false },
+  resolve: { label: 'Segna come risolta', short: 'Risolvi', from: ['open', 'in_progress'], note: true },
+  reopen: { label: 'Riapri', short: 'Riapri', from: ['resolved'], note: false },
+};
+export const anomalyActions = (a) => Object.entries(ANOMALY_ACTIONS).filter(([, x]) => x.from.includes(a?.status)).map(([k]) => k);
+
 // ─── Inserzionisti ──────────────────────────────────────────────────────
 
 export const ADVERTISER_SEGMENTS = {

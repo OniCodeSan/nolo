@@ -5,6 +5,7 @@ import {
   splitCents, dailyAllocation, complementBps, pctToBps, formatPct, simulate, SIMULATOR_DEFAULTS, resolveRate, buildTerritoryTree, flattenTree,
   TERRITORY_FILTERS, TERRITORY_THRESHOLDS, reconcile, balances, stripEconomic, validateAction, reasonText, allowedAdminActions, reactivatedStatus,
   validateConfig, configDiff, configAt, DEMO_CONFIG, canAccess, SECTIONS, ADVERTISER_SEGMENTS,
+  filterAudit, filterLedger, anomalyActions, anomalyOrder, auditGroup, ANOMALY_TYPES,
 } from '../admin/adminModel.js';
 
 test('ripartizione come adv.record_paid: arrotondamento e somma giornaliera', () => {
@@ -155,4 +156,46 @@ test('permessi delle sezioni e segmenti inserzionisti', () => {
   assert.equal(ADVERTISER_SEGMENTS.inactive60.test(a, today), true);
   assert.equal(ADVERTISER_SEGMENTS.inactive90.test(a, today), false);
   assert.equal(!!ADVERTISER_SEGMENTS.inactive30.test({ orders: 0, lastPurchase: null }, today), false);
+});
+
+test('registro: filtri per giorno (Europe/Rome), operatore, area ed esito', () => {
+  const rows = [
+    { id: 1, at: '2027-01-09T23:30:00Z', operator: { email: 'a@x' }, action: 'campaign.approve', outcome: 'ok' }, // 10/01 a Roma
+    { id: 2, at: '2027-01-09T10:00:00Z', operator: { email: 'b@x' }, action: 'access.denied', outcome: 'denied' },
+    { id: 3, at: '2027-01-11T08:00:00Z', operator: { email: 'a@x' }, action: 'anomaly.resolve', outcome: 'ok' },
+  ];
+  assert.deepEqual(filterAudit(rows, { from: '2027-01-10', to: '2027-01-10' }).map(r => r.id), [1]);
+  assert.deepEqual(filterAudit(rows, { operator: 'a@x' }).map(r => r.id), [1, 3]);
+  assert.deepEqual(filterAudit(rows, { group: 'anomaly' }).map(r => r.id), [3]);
+  assert.deepEqual(filterAudit(rows, { outcome: 'denied' }).map(r => r.id), [2]);
+  assert.deepEqual(filterAudit(rows, {}).length, 3);
+  assert.equal(auditGroup('google.global_stop'), 'google');
+});
+
+test('contabilità: filtro per periodo, tipo, stato e controllo', () => {
+  const rows = [
+    { id: 'a', day: '2027-01-01', type: 'purchase', status: 'confirmed', flags: [] },
+    { id: 'b', day: '2027-01-05', type: 'purchase', status: 'pending', flags: ['duplicate'] },
+    { id: 'c', day: '2027-01-08', type: 'google_spend', status: 'pending', flags: ['unreconciled'], areaId: 'it-roma' },
+  ];
+  assert.deepEqual(filterLedger(rows, { from: '2027-01-02', to: '2027-01-08' }).map(r => r.id), ['b', 'c']);
+  assert.deepEqual(filterLedger(rows, { type: 'purchase', status: 'pending' }).map(r => r.id), ['b']);
+  assert.deepEqual(filterLedger(rows, { flag: 'unreconciled' }).map(r => r.id), ['c']);
+  assert.deepEqual(filterLedger(rows, { areaId: 'it-roma' }).map(r => r.id), ['c']);
+  assert.deepEqual(filterLedger([{ id: 'x', day: '2027-01-01', type: 'refund', status: 'confirmed' }], { flag: 'duplicate' }), []);
+});
+
+test('anomalie: transizioni consentite, ordinamento per gravità, tipi economici', () => {
+  assert.deepEqual(anomalyActions({ status: 'open' }), ['take', 'resolve']);
+  assert.deepEqual(anomalyActions({ status: 'in_progress' }), ['resolve']);
+  assert.deepEqual(anomalyActions({ status: 'resolved' }), ['reopen']);
+  assert.deepEqual(anomalyActions(null), []);
+  const list = [
+    { id: 'i', level: 'info', detectedAt: '2027-01-09' },
+    { id: 'c1', level: 'critical', detectedAt: '2027-01-01' },
+    { id: 'w', level: 'warning', detectedAt: '2027-01-09' },
+    { id: 'c2', level: 'critical', detectedAt: '2027-01-05' },
+  ];
+  assert.deepEqual([...list].sort(anomalyOrder).map(a => a.id), ['c2', 'c1', 'w', 'i']);
+  assert.deepEqual(Object.entries(ANOMALY_TYPES).filter(([, t]) => t.economic).map(([k]) => k), ['payment_error', 'google_sync_error']);
 });

@@ -301,6 +301,110 @@ async function run({ open, go, check, shot, noOverflow, mainText, download, asse
     await shot(page, `admin-google-ads-${tag}`);
   });
 
+  // ─── ADV-07D · Contabilità, anomalie, registro ───────────────────────
+
+  await check(`${device} · contabilità: saldi, incongruenze evidenziate, filtri persistenti, CSV`, async () => {
+    await go(page, '/admin/adv/contabilita');
+    await page.getByTestId('adm-balances').waitFor();
+    assert.equal(await tileValue(page, 'fees'), '—', 'commissioni non inventate');
+    const { summary, entries } = await page.evaluate(() => window.__advMock.admin.api.ledger());
+    for (const k of ['difference', 'negative', 'unreconciled', 'duplicate', 'unused']) assert.ok(summary[k] > 0, `flag ${k} presente nei dati dimostrativi`);
+    assert.match(await page.getByTestId('adm-recon').innerText(), /Importo duplicato: \d/);
+    await page.locator('[data-testid="adm-recon-filters"] button', { hasText: 'Importo duplicato' }).click();
+    await page.getByText(summary.duplicate === 1 ? '1 risultato' : `${summary.duplicate} risultati`).waitFor();
+    const refs = new Set(entries.filter(e => e.flags.includes('duplicate')).map(e => e.ref));
+    assert.equal(refs.size, 1, 'i duplicati condividono il riferimento');
+    if (!mobile) {
+      const csv = await download(page, () => page.getByRole('button', { name: 'Esporta CSV' }).click());
+      const lines = csv.text.trim().split('\r\n');
+      assert.match(lines[0], /Data;Movimento;ID;Inserzionista;Campagna;Territorio;Importo;Stato;Riferimento;Controlli;Nota/);
+      assert.equal(lines.length, summary.duplicate + 1);
+      assert.ok(lines.slice(1).every(l => l.includes('Importo duplicato')));
+    }
+    await go(page, '/admin/adv');
+    await page.getByTestId('adm-economic').waitFor();
+    await go(page, '/admin/adv/contabilita');
+    assert.equal(await page.locator('[data-testid="adm-recon-filters"] button', { hasText: 'Importo duplicato' }).getAttribute('aria-pressed'), 'true', 'filtro persistente');
+    await page.locator('[data-testid="adm-recon-filters"] button', { hasText: 'Importo duplicato' }).click();
+    await page.getByLabel('Tipo', { exact: true }).selectOption('refund');
+    const refunds = entries.filter(e => e.type === 'refund').length;
+    await page.getByText(refunds === 1 ? '1 risultato' : `${refunds} risultati`).waitFor();
+    await page.getByLabel('Tipo', { exact: true }).selectOption('');
+    await noOverflow(page);
+    await shot(page, `admin-contabilita-${tag}`);
+  });
+
+  await check(`${device} · anomalie: gravità, presa in carico, risoluzione con nota obbligatoria, riapertura`, async () => {
+    await go(page, '/admin/adv/anomalie');
+    await page.getByTestId('adm-anomaly-list').waitFor();
+    await page.locator('[data-testid="adm-anomaly-levels"] button', { hasText: 'Critico' }).click();
+    const levels = await page.locator('[data-testid="adm-anomaly-list"] li').evaluateAll(els => els.map(e => e.dataset.level));
+    assert.ok(levels.length > 0 && levels.every(l => l === 'critical'), levels.join(','));
+    await page.locator('[data-testid="adm-anomaly-levels"] button', { hasText: 'Critico' }).click();
+    // Presa in carico
+    await page.locator('li[data-anomaly="anm-2"]').getByTestId('adm-anomaly-take').click();
+    assert.match(await page.getByTestId('adm-dialog-operator').innerText(), /admin@moviq\.test/);
+    await page.getByTestId('adm-dialog-confirm').click();
+    await page.locator('li[data-anomaly="anm-2"][data-status="in_progress"]').waitFor();
+    assert.equal(await page.locator('li[data-anomaly="anm-2"]').getByTestId('adm-anomaly-take').count(), 0);
+    // Risoluzione: nota obbligatoria
+    await page.locator('li[data-anomaly="anm-4"]').getByTestId('adm-anomaly-resolve').click();
+    await page.getByTestId('adm-dialog-confirm').click();
+    assert.match(await page.getByTestId('adm-dialog-error').innerText(), /almeno 5 caratteri/);
+    await page.getByTestId('adm-dialog-note').fill('Zona corretta, erogazione ripartita');
+    await page.getByTestId('adm-dialog-confirm').click();
+    await dialog(page).waitFor({ state: 'detached' });
+    await page.locator('li[data-anomaly="anm-4"]').waitFor({ state: 'detached' });
+    let st = await page.evaluate(() => window.__advMock.admin.sim.state());
+    assert.equal(st.anomalies.find(a => a.id === 'anm-4').status, 'resolved');
+    assert.deepEqual(st.audit.slice(-2).map(a => [a.action, a.operator.email]), [['anomaly.take', 'admin@moviq.test'], ['anomaly.resolve', 'admin@moviq.test']]);
+    assert.equal(st.audit.at(-1).reason, 'Zona corretta, erogazione ripartita');
+    // Dettaglio e riapertura
+    await page.getByLabel('Stato', { exact: true }).selectOption('resolved');
+    await page.getByRole('button', { name: 'Dettagli anomalia anm-4' }).click();
+    const drawer = page.getByTestId('adm-anomaly-drawer');
+    assert.match(await drawer.getByTestId('adm-anomaly-history').innerText(), /Risolta[\s\S]*admin@moviq\.test — Zona corretta/);
+    await drawer.getByTestId('adm-drawer-reopen').click();
+    await page.getByTestId('adm-dialog-confirm').click();
+    await dialog(page).waitFor({ state: 'detached' });
+    await drawer.getByTestId('adm-drawer-take').waitFor();
+    await page.keyboard.press('Escape');
+    st = await page.evaluate(() => window.__advMock.admin.sim.state());
+    assert.equal(st.anomalies.find(a => a.id === 'anm-4').status, 'open');
+    await page.getByLabel('Stato', { exact: true }).selectOption('active');
+    await noOverflow(page);
+    await shot(page, `admin-anomalie-${tag}`);
+  });
+
+  await check(`${device} · registro: azioni appena eseguite, filtri per esito e area, paginazione, CSV`, async () => {
+    await go(page, '/admin/adv/registro');
+    const table = page.getByTestId('adm-audit-table');
+    await table.waitFor();
+    await table.getByText('Zona corretta, erogazione ripartita').first().waitFor();
+    assert.match(await table.innerText(), /Anomalia riaperta/);
+    await page.getByRole('navigation', { name: 'Pagine' }).getByText(/Pagina 1 di [2-9]/).waitFor();
+    await page.getByLabel('Esito', { exact: true }).selectOption('denied');
+    if (mobile) {
+      const text = await table.innerText();
+      assert.match(text, /Negata/);
+      assert.doesNotMatch(text, /Riuscita/);
+    } else {
+      const texts = await table.locator('tbody tr').allInnerTexts();
+      assert.ok(texts.length > 0 && texts.every(t => t.includes('Negata')), texts.join(' | '));
+    }
+    await page.getByLabel('Esito', { exact: true }).selectOption('');
+    await page.getByLabel('Area', { exact: true }).selectOption('anomaly');
+    if (!mobile) {
+      const csv = await download(page, () => page.getByRole('button', { name: 'Esporta CSV' }).click());
+      const lines = csv.text.trim().split('\r\n');
+      assert.match(lines[0], /Data e ora;Operatore;Azione;Codice azione;Oggetto;Riferimento oggetto;Prima;Dopo;Motivazione;Esito/);
+      assert.ok(lines.length > 1 && lines.slice(1).every(l => /;anomaly\./.test(l)), 'solo voci delle anomalie');
+    }
+    await page.getByRole('button', { name: 'Azzera filtri' }).click();
+    await noOverflow(page);
+    await shot(page, `admin-registro-${tag}`);
+  });
+
   await check(`${device} · errore di rete con "Riprova"`, async () => {
     await page.evaluate(() => window.__advMock.sim.failNext('dashboard'));
     await go(page, '/admin/adv');
@@ -334,6 +438,13 @@ async function run({ open, go, check, shot, noOverflow, mainText, download, asse
     });
     assert.doesNotMatch(dump.json, ADMIN_FORBIDDEN_KEYS);
     assert.ok(dump.denied.every(d => d.endsWith(':FORBIDDEN')), dump.denied.join(','));
+    await go(page, '/admin/adv/anomalie');
+    await page.getByTestId('adm-anomalies-reserved').waitFor();
+    await page.getByLabel('Stato', { exact: true }).selectOption('');
+    await page.getByTestId('adm-anomaly-list').waitFor();
+    assert.doesNotMatch(await mainText(page).then(t => t.replace(/Gli errori di pagamento[^\n]*/, '')), /Errore di pagamento|sincronizzazione Google/);
+    assert.equal(await page.locator('li[data-anomaly="anm-7"], li[data-anomaly="anm-8"]').count(), 0);
+    await page.getByLabel('Stato', { exact: true }).selectOption('active');
     await go(page, '/admin/adv/inserzionisti');
     await page.getByTestId('adm-advertiser-table').waitFor();
     if (!mobile) {

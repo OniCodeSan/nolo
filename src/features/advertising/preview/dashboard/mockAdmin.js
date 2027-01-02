@@ -594,7 +594,7 @@ export function createMockAdminApi({
       if (requestId && s.requests[requestId]) return s.requests[requestId];
       const a = s.anomalies.find(x => x.id === id);
       if (!a || (role() !== 'superadmin' && ANOMALY_TYPES[a.type]?.economic)) fail('NOT_FOUND');
-      const next = { take: ['open', 'in_progress'], resolve: ['open', 'in_progress'], reopen: ['resolved'] }[action];
+      const next = { take: ['open'], resolve: ['open', 'in_progress'], reopen: ['resolved'] }[action];
       if (!next || !next.includes(a.status)) fail('INVALID_TRANSITION');
       if (action === 'resolve' && String(note || '').trim().length < 5) fail('INVALID_INPUT');
       const before = a.status;

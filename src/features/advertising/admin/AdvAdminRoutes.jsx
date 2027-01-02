@@ -9,6 +9,9 @@ import { AdminAdvAdvertisers } from './pages/AdminAdvAdvertisers.jsx';
 import { AdminAdvConfig } from './pages/AdminAdvConfig.jsx';
 import { AdminAdvTerritories } from './pages/AdminAdvTerritories.jsx';
 import { AdminAdvGoogleAds } from './pages/AdminAdvGoogleAds.jsx';
+import { AdminAdvAccounting } from './pages/AdminAdvAccounting.jsx';
+import { AdminAdvAnomalies } from './pages/AdminAdvAnomalies.jsx';
+import { AdminAdvAudit } from './pages/AdminAdvAudit.jsx';
 
 // Rotte della sezione "MoviQ Advertising". Da montare dentro /admin:
 //   <Route path="adv/*" element={<AdvAdminRoutes T={T} />} />
@@ -23,11 +26,6 @@ function NotFound() {
   );
 }
 
-function Pending({ title }) {
-  const { T, isDesktop } = useAdvAdmin();
-  return <AdminPage T={T} isDesktop={isDesktop} title={title}><Txt T={T} size={14} color={T.ink2}>Sezione in preparazione.</Txt></AdminPage>;
-}
-
 export function AdvAdminRoutes({ T }) {
   return (
     <Routes>
@@ -39,10 +37,10 @@ export function AdvAdminRoutes({ T }) {
         <Route path="inserzionisti" element={<Gate section="advertisers"><AdminAdvAdvertisers /></Gate>} />
         <Route path="territori" element={<Gate section="territories"><AdminAdvTerritories /></Gate>} />
         <Route path="google-ads" element={<Gate section="google"><AdminAdvGoogleAds /></Gate>} />
-        <Route path="contabilita" element={<Gate section="accounting"><Pending title="Contabilità" /></Gate>} />
+        <Route path="contabilita" element={<Gate section="accounting"><AdminAdvAccounting /></Gate>} />
         <Route path="configurazione" element={<Gate section="config"><AdminAdvConfig /></Gate>} />
-        <Route path="anomalie" element={<Gate section="anomalies"><Pending title="Anomalie" /></Gate>} />
-        <Route path="registro" element={<Gate section="audit"><Pending title="Registro" /></Gate>} />
+        <Route path="anomalie" element={<Gate section="anomalies"><AdminAdvAnomalies /></Gate>} />
+        <Route path="registro" element={<Gate section="audit"><AdminAdvAudit /></Gate>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
