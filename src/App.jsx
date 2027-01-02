@@ -1,3 +1,6 @@
+import {AdvStats,CampaignStats,AdvPayments} from './features/advertising/analytics/index.js'
+import {AdvAdminRoutes} from './features/advertising/admin/index.js'
+const localDashboard=import.meta.env.VITE_SUPABASE_URL==='http://127.0.0.1:56321'
 import {AdvHome,CampaignWizard,CampaignDetail,configureAdvertising} from './features/advertising/index.js'
 import {databaseAdvertising} from './features/advertising/services/databaseAdvertising.js'
 import {StorefrontPage,StorefrontEditor,configureStorefront} from './features/storefront/index.js'
@@ -228,6 +231,7 @@ export function App() {
           <Route path="/blog" element={<LegacyBlogRedirect />} />
           <Route path="/blog/:slug" element={<LegacyBlogRedirect />} />
           <Route path="/admin" element={<AdminLayout T={T} isDesktop={isDesktop} />}>
+            {localDashboard && <Route path="adv/*" element={<AdvAdminRoutes T={T} />} />}
             <Route index element={<AdminDashboard />} />
             <Route path="reports" element={<AdminReports />} />
             <Route path="hosts" element={<AdminHosts />} />
@@ -248,6 +252,11 @@ export function App() {
           <Route path="/noleggia" element={<HostLayout T={T} isDesktop={isDesktop} />}>
             <Route index element={<HostDashboard T={T} />} />
             <Route path="adv" element={<AdvHome T={T} />} />
+            {localDashboard && <>
+              <Route path="adv/statistiche" element={<AdvStats T={T} />} />
+              <Route path="adv/campagna/:id/statistiche" element={<CampaignStats T={T} />} />
+              <Route path="adv/pagamenti" element={<AdvPayments T={T} />} />
+            </>}
             <Route path="adv/nuova" element={<CampaignWizard T={T} />} />
             <Route path="adv/campagna/:id" element={<CampaignDetail T={T} />} />
             <Route path="adv/campagna/:id/modifica" element={<CampaignWizard T={T} />} />

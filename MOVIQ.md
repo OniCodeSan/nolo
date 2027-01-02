@@ -168,3 +168,9 @@ Stato: completato sul ramo feat/adv-07-dashboard (da 2c9ef26, feat/adv-04-05-int
 - Per Codex: API di §3 (noleggiatore) e §4 (admin) del contratto, tabella dei ruoli pubblicitari (proposta adv.operators), calcolo dei flag di riconciliazione sul server, registro scritto nella stessa transazione delle azioni, rotte in App.jsx, voce "Pubblicità" in AdminLayout. Dettagli in docs/adv/dashboard-data-contract.md §6.
 - Verifiche: 39/39 test unitari (node --test src/features/advertising/tests/*.test.mjs); 55/55 verifiche e2e desktop e mobile (node src/features/advertising/tests/dashboard.e2e.mjs), senza scritture sul database, senza richieste esterne, senza errori in console; build Vite riuscita (avviso dimensione bundle preesistente), nessuna stringa dei mock nel dist.
 - Ambiente: anteprima http://127.0.0.1:5180 (node src/features/advertising/preview/dashboard/serve.mjs, Node 22), Supabase locale moviq-dev in sola lettura. Porte 5175–5179 non toccate.
+
+## Codex · Integrazione ADV-06 e ADV-07 in corso
+
+Ramo feat/adv-06-07-integrazione, uniti e47bd51 e 44d9446. Migrazione 008_dashboard_roles applicata al solo DB locale. Ruoli ADV espliciti con verifica profiles.is_admin, default admin senza privilegi economici. adv_access restituisce il ruolo della sessione. Dashboard economica, regole Google e report globale riservati a superadmin. Rotte e menu montati solo in locale. Build e 55 test unitari passati, suite SQL tracking con rollback superata.
+
+Le nuove pagine restano nello stato scollegato finché non vengono configurati gli adapter. Da fare report noleggiatore, API operative Admin separate dalle economiche, riconciliazione, audit dei rifiuti e test browser integrati. Nessun deploy o modifica a main.

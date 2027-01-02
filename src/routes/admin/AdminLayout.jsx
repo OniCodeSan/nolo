@@ -8,6 +8,7 @@ import { Icon } from '../../components/icons.jsx';
 import { H, Txt } from '../../components/ui.jsx';
 
 const SECTIONS = [
+  ...(import.meta.env.VITE_SUPABASE_URL==='http://127.0.0.1:56321' ? [{ id:'adv', l:'Pubblicità', path:'/admin/adv', icon:'sparkle' }] : []),
   { id: 'dashboard', l: 'Dashboard',     path: '/admin', exact: true, icon: 'grid' },
   { id: 'log',       l: 'Log',           path: '/admin/log',          icon: 'list' },
   { id: 'users',     l: 'Utenti',        path: '/admin/utenti',       icon: 'user' },
