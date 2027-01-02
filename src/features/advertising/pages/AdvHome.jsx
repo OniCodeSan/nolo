@@ -1,4 +1,4 @@
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { Icon } from '../../../components/icons.jsx';
 import { Badge, H, Txt } from '../../../components/ui.jsx';
 import { ConfirmDialog } from '../../../components/ConfirmDialog.jsx';
@@ -8,9 +8,16 @@ import { isAdvertisingAvailable } from '../services/campaignService.js';
 import { useAdvertiser, useCampaigns } from '../hooks/useAdvData.js';
 import { useCampaignActions } from '../hooks/useCampaignActions.js';
 import { Button, Panel, Stat, ErrorState, LoadingState, UnavailableState, CampaignCard, advPath } from '../components/CampaignBits.jsx';
+import { isAnalyticsAvailable } from '../analytics/analyticsService.js';
+import { resolvePeriod, kpiValues, buildSuggestions, EMPTY_FILTERS } from '../analytics/analyticsModel.js';
+import { useHostReport } from '../analytics/useStats.js';
+import { AdvHeader, AdvTabs, KpiGrid, SimulatedBadge, pagePad, statsPath } from '../analytics/components/StatsBits.jsx';
+import { Suggestions } from '../analytics/components/StatsTables.jsx';
 import '../i18n.js';
 
-// /noleggia/adv: elenco e riepilogo. La dashboard analitica completa è ADV-07.
+// /noleggia/adv: panoramica (ADV-07) ed elenco campagne (ADV-04).
+// Con l'adapter delle statistiche configurato mostra gli indicatori degli
+// ultimi 30 giorni e i suggerimenti; altrimenti il riepilogo di ADV-04.
 
 const BENEFITS = [
   ['pin', 'Appari a chi cerca nella tua zona', 'Il tuo annuncio compare tra i risultati di chi cerca un’auto dove lavori, anche se arriva da fuori.'],
@@ -59,8 +66,39 @@ function Summary({ T, s, isDesktop }) {
         <Stat T={T} label="Clic" value={formatCount(s.clicks)} />
         <Stat T={T} label="CTR" value={formatCtr(s.ctr)} hint="Clic su visualizzazioni" />
       </div>
-      <Txt T={T} size={11} color={T.ink3} style={{ display: 'block', marginTop: 12 }}>Le statistiche dettagliate per giorno e per contatto arriveranno con la prossima versione.</Txt>
     </Panel>
+  );
+}
+
+const OVERVIEW_KPIS = ['spendCents', 'impressions', 'clicks', 'contacts'];
+const LAST30 = 'last30';
+
+function Overview({ T, host, isDesktop, campaigns, cars, brand, onSuggestion }) {
+  const period = resolvePeriod(LAST30);
+  const report = useHostReport(host.id, { period, preset: LAST30, filters: EMPTY_FILTERS });
+  const r = report.data;
+  if (report.loading) return <span className="moviq-skel" style={{ display: 'block', height: 110, borderRadius: 14, marginBottom: 20 }} />;
+  if (report.error) return <div style={{ marginBottom: 20 }}><ErrorState T={T} error={report.error} onRetry={report.reload} /></div>;
+  if (!r || r.unavailable) return null;
+  const kpis = kpiValues(r).filter(k => OVERVIEW_KPIS.includes(k.key));
+  const tips = buildSuggestions({ report: r, campaigns, cars, brand });
+  return (
+    <div data-testid="adv-overview" style={{ marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <H T={T} as="h2" size="h4">Ultimi 30 giorni</H>
+          <SimulatedBadge T={T} show={r.simulated} />
+        </div>
+        <Link to={statsPath.stats} style={{ fontFamily: T.fontBody, fontSize: 13, fontWeight: 600, color: T.ink1 }}>Tutte le statistiche</Link>
+      </div>
+      <KpiGrid T={T} kpis={kpis} isDesktop={isDesktop} />
+      {tips.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <H T={T} as="h2" size="h4" style={{ display: 'block', marginBottom: 10 }}>Suggerimenti</H>
+          <Suggestions T={T} items={tips} onAction={onSuggestion} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -75,20 +113,23 @@ export function AdvHome({ T: TProp }) {
     onDeleted: (c) => list.setData((list.data || []).filter(x => x.id !== c.id)),
   });
   const create = () => navigate(advPath.create);
-  const pad = { padding: isDesktop ? '28px 32px 40px' : '16px 14px 40px', maxWidth: 1100, width: '100%', boxSizing: 'border-box', margin: '0 auto' };
   const campaigns = list.data || [];
   const cars = profile.data?.cars || [];
   const brand = profile.data?.brand;
+  const live = campaigns.some(c => c.status !== 'draft');
+  const onSuggestion = (tip) => {
+    const c = campaigns.find(x => x.id === tip.campaignId);
+    if (tip.action.id === 'duplicate' && c) return actions.onAction('duplicate', c);
+    if (tip.action.id === 'sponsor') return navigate(`${advPath.create}?auto=${encodeURIComponent(tip.carId)}`);
+    if (tip.action.id === 'stats') return navigate(statsPath.campaign(tip.campaignId));
+    if (tip.action.id === 'storefront') return navigate('/noleggia/vetrina');
+    return undefined;
+  };
 
   return (
-    <div style={pad}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: isDesktop ? 'center' : 'flex-start', gap: 12, marginBottom: 20, flexDirection: isDesktop ? 'row' : 'column' }}>
-        <div>
-          <H T={T} as="h1" size={isDesktop ? 'h1' : 'h2'}>Pubblicità</H>
-          <Txt T={T} size={14} color={T.ink2} style={{ display: 'block', marginTop: 4 }}>Metti in evidenza le tue auto nei risultati di MoviQ.</Txt>
-        </div>
-        {isAdvertisingAvailable() && campaigns.length > 0 && <Button T={T} variant="accent" size="md" icon="plus" onClick={create} full={!isDesktop}>Crea sponsorizzazione</Button>}
-      </div>
+    <div style={pagePad(isDesktop)}>
+      <AdvHeader T={T} isDesktop={isDesktop} title="Pubblicità" subtitle="Metti in evidenza le tue auto nei risultati di MoviQ." />
+      <AdvTabs T={T} />
 
       {!isAdvertisingAvailable() ? <UnavailableState T={T} />
         : list.loading ? <LoadingState T={T} label="Carico le campagne…" />
@@ -96,7 +137,9 @@ export function AdvHome({ T: TProp }) {
         : !campaigns.length ? <EmptyState T={T} isDesktop={isDesktop} onCreate={create} />
         : (
           <>
-            <Summary T={T} s={summarize(campaigns)} isDesktop={isDesktop} />
+            {isAnalyticsAvailable() && live
+              ? <Overview T={T} host={host} isDesktop={isDesktop} campaigns={campaigns} cars={cars} brand={brand} onSuggestion={onSuggestion} />
+              : <Summary T={T} s={summarize(campaigns)} isDesktop={isDesktop} />}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
               {groupCampaigns(campaigns).map(g => (
                 <section key={g.id} aria-labelledby={`adv-g-${g.id}`} data-group={g.id}>
